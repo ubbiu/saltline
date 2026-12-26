@@ -1,0 +1,344 @@
+@property --w {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 100;
+}
+
+:root {
+  --asphalt: #14161f;
+  --coral: #ff7a6b;
+  --glass: #4fe0c0;
+  --lamp: #ffb84d;
+  --salt: #fff3e6;
+  --edge: clamp(1.25rem, 4vw, 4rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--asphalt);
+  color: var(--salt);
+  font-family: var(--font-reading), system-ui, sans-serif;
+  font-size: 106.25%;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+html.is-held {
+  overflow: hidden;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--glass);
+  outline-offset: 4px;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.skip {
+  position: fixed;
+  z-index: 10;
+  top: 1rem;
+  left: var(--edge);
+  padding: 0.6rem 1rem;
+  background: var(--asphalt);
+  color: var(--salt);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* Flight */
+
+.flight {
+  position: relative;
+  height: 620vh;
+}
+
+.stage {
+  --fx: 0.79;
+  --fy: 0.25;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  container-type: size;
+}
+
+.plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: calc(var(--fx) * 100%) calc(var(--fy) * 100%);
+}
+
+canvas.plate,
+.strip {
+  opacity: 0;
+}
+
+/* Matches the crop of the last flight frame. */
+.strip {
+  --fx: 0.8;
+  --fy: 0.6;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgb(20 22 31 / 0.88), rgb(20 22 31 / 0.55) 24%, transparent 58%),
+    radial-gradient(ellipse at 0% 100%, rgb(20 22 31 / 0.5), transparent 62%);
+}
+
+/* Sized like an object-fit: cover image, so the cut-out lines up with the picture behind it. */
+.skyline {
+  --size: max(100cqw, 100cqh * 85 / 48);
+  position: absolute;
+  width: var(--size);
+  max-width: none;
+  aspect-ratio: 85 / 48;
+  left: calc((100cqw - var(--size)) * var(--fx));
+  top: calc((100cqh - var(--size) * 48 / 85) * var(--fy));
+  clip-path: polygon(0% 38.49%, 0% 28.87%, 39.4% 28.87%, 41.93% 24.05%, 42.51% 23.02%, 43.17% 21.86%, 43.87% 23.02%, 44.33% 28.87%, 51.16% 28.87%, 51.16% 24.05%, 51.82% 21.86%, 52.56% 21.86%, 52.64% 20.07%, 53.88% 19.52%, 55.12% 21.03%, 55.28% 24.05%, 56.91% 21.99%, 57.53% 21.86%, 57.69% 20.07%, 58.23% 18.56%, 58.77% 20.07%, 59.01% 21.99%, 60.13% 24.05%, 60.29% 21.44%, 61.02% 18.9%, 61.61% 16.7%, 62.34% 18.69%, 62.27% 22.68%, 62.38% 15.95%, 62.97% 15.53%, 63.12% 13.2%, 63.51% 12.65%, 63.98% 11%, 64.32% 10.03%, 64.48% 7.84%, 64.64% 10.03%, 64.98% 11%, 65.61% 12.65%, 65.76% 13.2%, 65.84% 15.53%, 66.15% 15.95%, 66.3% 22.68%, 66.54% 21.72%, 67.24% 21.17%, 67.86% 20.34%, 68.56% 21.17%, 69.33% 23.37%, 69.57% 24.74%, 70.81% 24.74%, 70.96% 17.73%, 71.43% 17.18%, 74.07% 17.18%, 74.22% 18.01%, 75.54% 18.69%, 75.62% 23.37%, 76.01% 23.71%, 76.01% 28.87%, 91.38% 28.87%, 91.38% 24.05%, 92.78% 22.82%, 94.72% 23.71%, 94.72% 28.87%, 100% 28.87%, 100% 38.49%);
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.4'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Text stays inside the small viewport, clear of phone browser bars. */
+.frame {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100svh;
+}
+
+.wordmark,
+.stretch,
+.start {
+  font-family: var(--font-display), sans-serif;
+  font-stretch: calc(var(--w) * 1%);
+  text-transform: uppercase;
+}
+
+.wordmark {
+  --w: 150;
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 2vw);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  color: var(--asphalt);
+  font-size: 13.4vw;
+  font-weight: 900;
+  line-height: 0.8;
+  white-space: nowrap;
+  animation: unroll 1.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes unroll {
+  from {
+    --w: 50;
+  }
+}
+
+.start-panel,
+.hint,
+.line {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(env(safe-area-inset-bottom) + clamp(1.5rem, 5vh, 3.5rem));
+}
+
+.start-panel {
+  right: var(--edge);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2.5rem;
+  transition:
+    opacity 0.45s,
+    visibility 0.45s;
+}
+
+.flight[data-started="true"] .start-panel {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.start {
+  --w: 125;
+  position: relative;
+  min-width: 13.5em;
+  padding: 0.85em 1.4em;
+  overflow: hidden;
+  background: var(--lamp);
+  color: var(--asphalt);
+  font-size: clamp(1.15rem, 2vw, 1.6rem);
+  font-weight: 800;
+  line-height: 1;
+  transition:
+    --w 0.35s,
+    background-color 0.2s;
+}
+
+.start[aria-disabled="true"] {
+  background: var(--salt);
+  cursor: progress;
+}
+
+.start:not([aria-disabled="true"]):is(:hover, :focus-visible) {
+  --w: 150;
+  background: var(--glass);
+}
+
+.start-bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: var(--coral);
+  transform-origin: left;
+}
+
+.start:not([aria-disabled="true"]) .start-bar {
+  opacity: 0;
+}
+
+.tip {
+  flex: 1 1 18rem;
+  max-width: 30rem;
+}
+
+.tip button {
+  min-height: 2.75rem;
+  color: var(--glass);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.hint {
+  visibility: hidden;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.flight[data-started="true"] .hint {
+  visibility: visible;
+}
+
+.hint span {
+  animation: arrive 0.6s 0.45s both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.line {
+  right: var(--edge);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stretch {
+  font-size: clamp(2.6rem, 7.2vw, 8.5rem);
+  font-weight: 900;
+  line-height: 0.92;
+}
+
+.sub {
+  max-width: 34rem;
+  margin-top: 1rem;
+  font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+  text-wrap: pretty;
+}
+
+.sub time {
+  margin-right: 0.35em;
+  color: var(--lamp);
+  font-weight: 700;
+}
+
+@media (max-aspect-ratio: 4/5) {
+  /* The stacked title is narrower, and the towers would hide whole letters. */
+  .skyline {
+    display: none;
+  }
+
+  .wordmark {
+    top: calc(env(safe-area-inset-top) + 5vw);
+    flex-direction: column;
+    align-items: center;
+    font-size: min(25.5vw, 12.5vh);
+  }
+
+  .start {
+    width: 100%;
+  }
+
+  .stretch {
+    font-size: 11.4vw;
+  }
+}
+
+@media (max-height: 480px) {
+  .stretch {
+    font-size: 15vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flight {
+    height: 360vh;
+  }
+
+  .wordmark {
+    animation: none;
+  }
+
+  .start {
+    transition: none;
+  }
+
+  canvas.plate,
+  .strip,
+  .skyline {
+    transition:
+      opacity 0.5s,
+      visibility 0.5s;
+  }
+}

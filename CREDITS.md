@@ -1,0 +1,33 @@
+# Credits and licences
+
+## Images and video
+
+| File | Source | Licence |
+|---|---|---|
+| `public/media/coast.png` | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
+| `public/media/strip.png` | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
+| `public/media/intro.mp4` | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
+| `public/flight/*`, `public/stills/*` | Made from the three files above by `npm run media` | Same as the source files |
+| `app/icon.svg` | Drawn for this project | Original work |
+
+## Fonts
+
+| Font | Authors | Licence |
+|---|---|---|
+| Anybody | [The Anybody Project Authors](https://github.com/Etcetera-Type-Co/Anybody) | SIL Open Font License 1.1 (`app/fonts/anybody-LICENSE.txt`) |
+| Atkinson Hyperlegible Next | [The Atkinson Hyperlegible Next Project Authors](https://github.com/googlefonts/atkinson-hyperlegible-next) | SIL Open Font License 1.1 (`app/fonts/atkinson-LICENSE.txt`) |
+
+## Software
+
+| Package | Licence |
+|---|---|
+| Next.js, React, Lenis, Three.js, React Three Fiber | MIT |
+| GSAP and ScrollTrigger | [GSAP standard "no charge" licence](https://gsap.com/standard-license) |
+| sharp (build tool) | Apache 2.0 |
+| ffmpeg-static (build tool, not shipped with the site) | GPL 3.0 or later |
+
+## 3D models and music
+
+None yet. The cars and radio tracks will be added here with their licences when those sections are built.
+
+Saltline, its districts and its story are original and are not connected to any game franchise.
