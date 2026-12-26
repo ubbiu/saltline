@@ -198,42 +198,193 @@ canvas.plate,
   visibility: hidden;
 }
 
-.start {
+/* Neon buttons: a dark glass sign with a lit tube round the edge. */
+
+.neon {
   --w: 125;
+  --lit: 1;
   position: relative;
-  min-width: 13.5em;
-  padding: 0.85em 1.4em;
-  overflow: hidden;
-  background: var(--lamp);
-  color: var(--asphalt);
-  font-size: clamp(1.15rem, 2vw, 1.6rem);
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8em;
+  padding: 1em 1.7em;
+  border-radius: 99px;
+  background: linear-gradient(var(--lamp), var(--lamp)) left / 0 100% no-repeat rgb(20 22 31 / 0.86);
+  color: var(--salt);
+  font-family: var(--font-display), sans-serif;
+  font-stretch: calc(var(--w) * 1%);
   font-weight: 800;
   line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 0 0.9em rgb(255 122 107 / 0.9);
   transition:
-    --w 0.35s,
-    background-color 0.2s;
+    --w 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    background-size 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.2s,
+    scale 0.15s;
 }
 
-.start[aria-disabled="true"] {
-  background: var(--salt);
-  cursor: progress;
-}
-
-.start:not([aria-disabled="true"]):is(:hover, :focus-visible) {
-  --w: 150;
-  background: var(--glass);
-}
-
-.start-bar {
+/* The tube. */
+.neon::before {
+  content: "";
   position: absolute;
-  inset: auto 0 0;
-  height: 5px;
-  background: var(--coral);
-  transform-origin: left;
+  inset: -4px;
+  padding: 4px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--spin),
+    var(--coral),
+    var(--lamp) 18%,
+    var(--coral) 38%,
+    var(--salt) 48%,
+    var(--glass) 54%,
+    var(--glass) 78%,
+    var(--coral)
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: run 3.6s linear infinite;
 }
 
-.start:not([aria-disabled="true"]) .start-bar {
+/* Its glow, breathing so the eye is drawn to it. */
+.neon::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  box-shadow:
+    -0.6em 0 2.2em rgb(255 122 107 / 0.75),
+    0.6em 0 2.2em rgb(79 224 192 / 0.6),
+    0 0 0.6em rgb(255 243 230 / 0.35);
+  pointer-events: none;
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+
+@property --spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes run {
+  to {
+    --spin: 360deg;
+  }
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.35;
+  }
+}
+
+.neon:not([aria-disabled="true"]):is(:hover, :focus-visible) {
+  --w: 146;
+  background-size: 100% 100%;
+  color: var(--asphalt);
+  text-shadow: none;
+}
+
+.neon:not([aria-disabled="true"]):active {
+  scale: 0.95;
+}
+
+.neon:focus-visible {
+  outline-offset: 10px;
+}
+
+/* While loading, the tube lights up round the edge with real progress. */
+.neon[aria-disabled="true"] {
+  cursor: progress;
+  text-shadow: none;
+}
+
+.neon[aria-disabled="true"]::before {
+  background: conic-gradient(var(--glass) calc(var(--lit) * 1turn), rgb(255 243 230 / 0.25) 0);
+  animation: none;
+}
+
+.neon[aria-disabled="true"]::after {
   opacity: 0;
+  animation: none;
+}
+
+.chevrons {
+  width: 1.7em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+}
+
+.chevrons[data-down="true"] {
+  width: 1.3em;
+  rotate: 90deg;
+}
+
+.chevrons path {
+  animation: chase 1.2s ease-in-out infinite;
+}
+
+.chevrons path:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.chevrons path:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes chase {
+  0%,
+  70%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+.start {
+  min-width: min(17.5em, 100%);
+  font-size: clamp(1.2rem, 2vw, 1.75rem);
+}
+
+/* Struck once when loading ends, like a sign being switched on. */
+.start:not([aria-disabled="true"]) > span {
+  animation: strike 0.9s linear;
+}
+
+@keyframes strike {
+  0%,
+  45% {
+    opacity: 0.35;
+  }
+  20%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+
+.fly {
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
+}
+
+.tube-link {
+  min-height: 2.75rem;
+  color: var(--glass);
+  font-weight: 700;
+  background: linear-gradient(var(--glass), var(--glass)) left 82% / 100% 2px no-repeat;
+  transition: background-size 0.3s;
+}
+
+.tube-link:is(:hover, :focus-visible) {
+  background-size: 35% 2px;
 }
 
 .tip {
@@ -241,25 +392,16 @@ canvas.plate,
   max-width: 30rem;
 }
 
-.tip button {
-  min-height: 2.75rem;
-  color: var(--glass);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-
 .hint {
   visibility: hidden;
-  font-size: 1.15rem;
-  font-weight: 600;
 }
 
 .flight[data-started="true"] .hint {
   visibility: visible;
 }
 
-.hint span {
-  animation: arrive 0.6s 0.45s both;
+.hint .neon {
+  animation: arrive 0.6s 0.45s backwards;
 }
 
 @keyframes arrive {
@@ -330,7 +472,12 @@ canvas.plate,
     animation: none;
   }
 
-  .start {
+  .neon,
+  .neon *,
+  .neon::before,
+  .neon::after,
+  .tube-link {
+    animation: none !important;
     transition: none;
   }
 

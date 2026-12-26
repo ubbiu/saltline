@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import { Chevrons } from "@/components/Chevrons";
 import { FRAME_COUNT, FRAME_RATIO, FrameStore, loadOrder } from "@/lib/frames";
+import { scroller, travelTo } from "@/lib/scroller";
 
 const TIPS = [
   "Taxis know every shortcut. They won't tell you which ones.",
@@ -38,7 +40,6 @@ export function Opening() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const strip = useRef<HTMLImageElement>(null);
   const skyline = useRef<HTMLImageElement>(null);
-  const lenis = useRef<Lenis | null>(null);
 
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
@@ -61,7 +62,7 @@ export function Opening() {
   }, []);
 
   useEffect(() => {
-    if (started) lenis.current?.start();
+    if (started) scroller.lenis?.start();
   }, [started]);
 
   // Like a console title screen: Enter works wherever focus is, unless it is on a control.
@@ -143,7 +144,7 @@ export function Opening() {
       const tick = (t: number) => smooth?.raf(t * 1000);
       if (!reduce) {
         smooth = new Lenis({ lerp: 0.11 });
-        lenis.current = smooth;
+        scroller.lenis = smooth;
         if (document.documentElement.classList.contains("is-held")) smooth.stop();
         smooth.on("scroll", ScrollTrigger.update);
         gsap.ticker.add(tick);
@@ -181,7 +182,7 @@ export function Opening() {
           0.08,
         );
       }
-      tl.to(".hint", { opacity: 0, duration: 0.03 }, 0.02);
+      tl.to(".hint", { autoAlpha: 0, duration: 0.03 }, 0.02);
 
       const line = (el: string, at: number, out: number | null) => {
         tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.05 }, at);
@@ -202,7 +203,7 @@ export function Opening() {
         window.clearTimeout(giveUp);
         gsap.ticker.remove(tick);
         smooth?.destroy();
-        lenis.current = null;
+        scroller.lenis = null;
       };
     });
 
@@ -217,12 +218,15 @@ export function Opening() {
     // Wait for the hold to lift before moving.
     requestAnimationFrame(() => {
       const y = section.current!.offsetTop + section.current!.offsetHeight - window.innerHeight;
-      if (lenis.current) {
-        lenis.current.start();
-        lenis.current.scrollTo(y, { immediate: true, force: true });
-      } else window.scrollTo(0, y);
+      travelTo(y, 0);
       target.focus({ preventScroll: true });
     });
+  };
+
+  // For anyone who clicks the prompt instead of scrolling: flies to the first headline.
+  const flyIn = () => {
+    const el = section.current!;
+    travelTo(el.offsetTop + (el.offsetHeight - window.innerHeight) * (scroller.lenis ? 0.29 : 0.5), 4);
   };
 
   // While loading, tips turn over with real progress. Afterwards only the visitor changes them.
@@ -275,21 +279,32 @@ export function Opening() {
 
           <div className="frame">
             <div className="start-panel" inert={started}>
-              <button className="start" type="button" aria-disabled={!ready} onClick={() => ready && start()}>
-                {ready ? "Press start" : `Loading ${Math.round(progress * 100)}%`}
-                <span className="start-bar" style={{ transform: `scaleX(${ready ? 1 : progress})` }} aria-hidden="true" />
+              <button
+                className="neon start"
+                type="button"
+                aria-disabled={!ready}
+                style={{ "--lit": progress } as React.CSSProperties}
+                onClick={() => ready && start()}
+              >
+                <span>{ready ? "Press start" : `Loading ${Math.round(progress * 100)}%`}</span>
+                {ready && <Chevrons />}
               </button>
               <div className="tip">
                 <p>{TIPS[shownTip]}</p>
-                <button type="button" onClick={() => setTip((t) => t + 1)}>
+                <button className="tube-link" type="button" onClick={() => setTip((t) => t + 1)}>
                   Another tip
                 </button>
               </div>
             </div>
 
-            <p className="hint" aria-hidden={!started}>
-              {started && <span>Scroll to fly in</span>}
-            </p>
+            <div className="hint">
+              {started && (
+                <button className="neon fly" type="button" onClick={flyIn}>
+                  <span>Scroll to fly in</span>
+                  <Chevrons down />
+                </button>
+              )}
+            </div>
 
             <div className="line line-1">
               <p className="stretch">One parcel.</p>
