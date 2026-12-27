@@ -6,22 +6,19 @@ import { createSwampScene } from "@/lib/swamp-scene";
 const SPOTS: Spot[] = [
   {
     name: "Airboat",
-    x: 33,
-    y: 52,
+    at: [33, 52],
     beat: 0.28,
     text: "The key is in it and the seat is warm. Under the tarp is a second parcel: same paper, same string. That one is empty.",
   },
   {
     name: "In the water",
-    x: 54.5,
-    y: 72,
+    at: [54.5, 72],
     beat: 0.55,
     text: "It surfaces, looks at your parcel for a while, and sinks. The ripples all run one way, toward the bridge.",
   },
   {
     name: "Radio mast",
-    x: 70,
-    y: 24,
+    at: [70, 24],
     beat: 0.85,
     text: "This is where the music stops. Under the static a voice is reading out street names. The last one is yours.",
   },
@@ -59,9 +56,10 @@ export function Swamp({ started }: { started: boolean }) {
       pan={PAN}
       started={started}
       blend
+      tail
       drawStill
       createScene={createSwampScene}
-      backdrop={<div className="swamp-sky" />}
+      backdrop={<div className="drawn-sky" />}
       props={
         <svg className="boat" viewBox="0 0 200 150" aria-hidden="true">
           <g className="boat-mirror" transform="matrix(1 0 0 -.5 0 145)">

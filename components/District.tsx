@@ -10,9 +10,8 @@ import type { Scene } from "@/lib/shader";
 
 export type Spot = {
   name: string;
-  /** Position in the picture, in percent */
-  x: number;
-  y: number;
+  /** Position in the picture, in percent. A function where the view moves with progress. */
+  at: [number, number] | ((p: number) => [number, number]);
   /** How far down the section this spot is centred on tall screens */
   beat: number;
   text: string;
@@ -49,6 +48,11 @@ const RATIO = 85 / 48;
 const CHANGE = 1.2;
 
 const { clamp } = gsap.utils;
+
+const spotAt = ({ at }: Spot, p: number) => {
+  const [x, y] = typeof at === "function" ? at(p) : at;
+  return { left: `${x.toFixed(3)}%`, top: `${y.toFixed(3)}%` };
+};
 
 function panAt(pan: [number, number][], p: number, stepped: boolean) {
   const i = Math.max(1, pan.findIndex(([at]) => at >= p));
@@ -107,6 +111,9 @@ export function District({
           box.style.width = `${width}px`;
           box.style.transform = `translate(${(w - width) * fx}px, ${(h - width / RATIO) * fy}px)`;
         }
+        spots.forEach((spot, i) => {
+          if (typeof spot.at === "function") Object.assign(buttons.current[i]!.style, spotAt(spot, p));
+        });
         return fx;
       };
 
@@ -226,7 +233,7 @@ export function District({
         const { start, end } = range.current;
         // Built in a quiet moment, or at the latest shortly before it is needed. One at a time.
         still = Math.abs(scroller.lenis?.velocity ?? 0) < 0.05 ? still + 1 : 0;
-        if (!asked && (y > start - h * 3 || still > 40 + stop * 50)) {
+        if (!asked && ((y > start - h * 3 && y < end + h * 2) || still > 40 + stop * 50)) {
           asked = true;
           createScene(cv)
             .then((made) => {
@@ -255,7 +262,7 @@ export function District({
     });
 
     return () => mm.revert();
-  }, [started, stop, pan, fy, blend, tail, drawStill, createScene]);
+  }, [started, stop, spots, pan, fy, blend, tail, drawStill, createScene]);
 
   /** Brings a spot into view. Only needed where the picture is wider than the screen. */
   const reveal = (i: number, always = false) => {
@@ -321,7 +328,7 @@ export function District({
               }}
               className="spot"
               type="button"
-              style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+              style={spotAt(spot, spot.beat)}
               data-found={found.includes(i)}
               aria-expanded={open === i}
               onClick={() => (open === i ? close() : show(i))}

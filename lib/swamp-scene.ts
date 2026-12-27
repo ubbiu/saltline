@@ -1,5 +1,5 @@
 import { createScene } from "@/lib/shader";
-import { still } from "@/lib/stills";
+import { KIT, dice, pause, skyPhoto } from "@/lib/paint";
 
 /**
  * The swamp is drawn, not photographed. Silhouettes are painted once into a texture
@@ -10,22 +10,7 @@ import { still } from "@/lib/stills";
 const FRAGMENT = `
 uniform sampler2D shapes, coast;
 const float SHORE = .58;
-const float WIDE = 85. / 48.;
-const vec3 INK = vec3(.034, .030, .062);
-const vec3 PINK = vec3(1., .27, .50);
-const vec3 SALT = vec3(1., .95, .88);
-const vec3 CORAL = vec3(1., .42, .34);
-const vec3 LAMP = vec3(1., .76, .34);
-const vec3 GLASS = vec3(.31, .88, .75);
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3. - 2. * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y);
-}
-float drift(vec2 p) { return noise(p) * .55 + noise(p * 2.1 + 7.) * .3 + noise(p * 4.3 + 3.) * .15; }
-
+${KIT}
 /* Nearer things slide further as you move. */
 vec2 shift(float near) { return vec2(look.x * .006 + (push - .5) * .02, look.y * .003) * near; }
 
@@ -57,7 +42,7 @@ vec3 above(vec2 uv) {
   vec2 city = (uv - vec2(.02, SHORE)) * vec2(1., 1.9);
   c += CORAL * mix(.38, .62, dusk) * exp(-dot(city, city) * 8.);
 
-  float star = hash(floor(uv * vec2(WIDE, 1.) * 210.));
+  float star = scatter(floor(uv * vec2(WIDE, 1.) * 210.));
   c += SALT * late() * step(.9975, star) * up * (.35 + .35 * sin(time * 1.3 + star * 900.));
 
   vec2 moon = (uv - vec2(.535, .33 - .08 * push)) * vec2(WIDE, 1.);
@@ -159,9 +144,6 @@ void main() {
 const W = 2048;
 const H = 1156;
 
-/** Lets the page draw a frame, so painting never holds up a scroll. */
-const pause = () => new Promise((next) => setTimeout(next, 16));
-
 async function paintShapes() {
   const el = document.createElement("canvas");
   el.width = W;
@@ -171,12 +153,7 @@ async function paintShapes() {
   c.globalCompositeOperation = "lighter";
   c.lineCap = "round";
 
-  // Seeded, so the swamp grows the same way every time.
-  let seed = 7;
-  const rnd = (from = 0, to = 1) => {
-    seed = (seed * 16807) % 2147483647;
-    return from + (seed / 2147483647) * (to - from);
-  };
+  const rnd = dice(7);
   const ink = (colour: string) => {
     c.fillStyle = colour;
     c.strokeStyle = colour;
@@ -316,9 +293,7 @@ async function paintShapes() {
 }
 
 export async function createSwampScene(canvas: HTMLCanvasElement) {
-  const photo = await fetch(still("coast").src).then((r) => r.blob());
-  // Only the strip of sky is used. Decoded off the main thread.
-  const coast = await createImageBitmap(photo, 0, 0, 640, 192);
+  const coast = await skyPhoto();
   const shapes = await paintShapes();
   await pause();
   return createScene(canvas, FRAGMENT, { shapes, coast }, 1.3e6);

@@ -537,8 +537,8 @@ canvas.living {
   filter: drop-shadow(0 0 8px var(--lamp));
 }
 
-/* Shown only if the live swamp can't be drawn. */
-.swamp-sky {
+/* Shown only if a drawn district's live scene can't be. */
+.drawn-sky {
   width: 100%;
   height: 100%;
   background: linear-gradient(#141a35, #7a4a5c 57%, #3b2c48 58%, #0c0a18);

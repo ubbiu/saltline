@@ -8,22 +8,19 @@ import { createStripScene } from "@/lib/strip-scene";
 const SPOTS: Spot[] = [
   {
     name: "Hotel sign",
-    x: 68.7,
-    y: 40,
+    at: [68.7, 40],
     beat: 0.28,
     text: "The night clerk doesn't look up. “Not ours. But a voice rang the desk an hour ago, asking if you'd arrived yet.”",
   },
   {
     name: "Wet road",
-    x: 53,
-    y: 74,
+    at: [53, 74],
     beat: 0.55,
     text: "It hasn't rained in nine days. The water is coming up through the storm drains, and it tastes of salt.",
   },
   {
     name: "Lifeguard hut",
-    x: 16.6,
-    y: 59.5,
+    at: [16.6, 59.5],
     beat: 0.85,
     text: "Shut for the night, lamp still on. Chalked across the door: go inland, and follow the radio until it stops.",
   },
