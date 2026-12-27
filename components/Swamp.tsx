@@ -66,8 +66,10 @@ export function Swamp({ started }: { started: boolean }) {
         <svg className="boat" viewBox="0 0 200 150" aria-hidden="true">
           <g className="boat-mirror" transform="matrix(1 0 0 -.5 0 145)">
             <Boat />
+            <path className="boat-neon boat-glow" d="M16 92h162l12-11" /><path className="boat-neon" d="M16 92h162l12-11" />
           </g>
           <Boat />
+          <path className="boat-neon boat-glow" d="M16 92h162l12-11" /><path className="boat-neon" d="M16 92h162l12-11" />
           <circle className="boat-lamp" cx="166" cy="59" r="4.5" />
         </svg>
       }

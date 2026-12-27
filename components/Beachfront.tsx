@@ -45,7 +45,9 @@ export function Beachfront({ started }: { started: boolean }) {
   const photo = useRef<HTMLImageElement>(null);
   const scene = useCallback(async (canvas: HTMLCanvasElement) => {
     await photo.current!.decode();
-    return createStripScene(canvas, photo.current!);
+    // From the cache, and decoded off the main thread: handing over the <img> would stall the scroll.
+    const file = await fetch(photo.current!.currentSrc).then((r) => r.blob());
+    return createStripScene(canvas, await createImageBitmap(file));
   }, []);
 
   return (

@@ -104,6 +104,7 @@ button {
 canvas.plate,
 .strip {
   opacity: 0;
+  will-change: opacity;
 }
 
 /* Matches the crop of the last flight frame. */
@@ -451,21 +452,23 @@ canvas.plate,
 }
 
 .district:is([data-tail="true"], [data-blend="true"]) {
-  --extra: 100;
+  --extra: 120;
 }
 
 .district[data-tail="true"][data-blend="true"] {
-  --extra: 200;
+  --extra: 240;
 }
 
-/* The one before stays put for an extra screen while this one fades in over it. */
+/* The one before stays put for 1.2 screens while fog closes over it and clears on this one. */
 .district[data-blend="true"] {
-  margin-top: -200vh;
-  margin-top: -200lvh;
+  margin-top: -220vh;
+  margin-top: -220lvh;
 }
 
 .district .stage {
   opacity: 0;
+  /* Painted ahead of time, so nothing stalls when it appears */
+  will-change: opacity;
 }
 
 .district .stage[data-on="true"] {
@@ -489,8 +492,9 @@ canvas.plate,
   visibility: hidden;
 }
 
+/* Fades in, in case someone gets here before it has been drawn. */
 canvas.living {
-  opacity: 1;
+  transition: opacity 0.6s;
 }
 
 .spots {
@@ -537,7 +541,7 @@ canvas.living {
 .swamp-sky {
   width: 100%;
   height: 100%;
-  background: linear-gradient(#050c16, #21454a 57%, #12282b 58%, #060f12);
+  background: linear-gradient(#141a35, #7a4a5c 57%, #3b2c48 58%, #0c0a18);
 }
 
 .boat {
@@ -546,13 +550,15 @@ canvas.living {
   top: 56.5%;
   width: 13.5%;
   overflow: visible;
-  fill: #040b0e;
+  opacity: var(--unfogged, 1);
+  will-change: opacity, translate, rotate;
+  fill: #0a0815;
   animation: bob 5s ease-in-out infinite alternate;
 }
 
 .boat-cage {
   fill: none;
-  stroke: #040b0e;
+  stroke: #0a0815;
   stroke-width: 2.5;
 }
 
@@ -560,9 +566,23 @@ canvas.living {
   opacity: 0.45;
 }
 
+.boat-neon {
+  fill: none;
+  stroke: #ff4d86;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+/* The glow is a wide faint stroke: a blur here would be redone on every frame. */
+.boat-glow {
+  stroke-width: 9;
+  opacity: 0.22;
+}
+
 .boat-lamp {
   fill: var(--lamp);
-  filter: drop-shadow(0 0 7px var(--lamp));
+  stroke: rgb(255 184 77 / 0.25);
+  stroke-width: 9;
 }
 
 @keyframes bob {

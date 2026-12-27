@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Chevrons } from "@/components/Chevrons";
 import { placeAt, report } from "@/lib/journey";
-import { travelTo } from "@/lib/scroller";
+import { scroller, travelTo } from "@/lib/scroller";
 import type { Scene } from "@/lib/shader";
 
 export type Spot = {
@@ -30,9 +30,9 @@ type Props = {
   /** Vertical crop on very wide screens */
   fy?: number;
   started: boolean;
-  /** Fades in over the previous district, which stays put behind it */
+  /** Comes out of the fog that closed over the previous district */
   blend?: boolean;
-  /** Leaves a screen of scroll for the next district to fade in */
+  /** Closes over with fog at the end, ready for the next district */
   tail?: boolean;
   /** Under reduced motion: draw the scene as a still picture, or leave the backdrop alone */
   drawStill?: boolean;
@@ -44,6 +44,11 @@ type Props = {
 };
 
 const RATIO = 85 / 48;
+
+/** Screens of scroll one district takes to give way to the next. Matches --extra in the CSS. */
+const CHANGE = 1.2;
+
+const { clamp } = gsap.utils;
 
 function panAt(pan: [number, number][], p: number, stepped: boolean) {
   const i = Math.max(1, pan.findIndex(([at]) => at >= p));
@@ -92,6 +97,7 @@ export function District({
       let scene: Scene | null = null;
       let p = 0;
       let on = false;
+      let fog = 0;
       let [w, h] = [el.clientWidth, el.clientHeight];
 
       const place = () => {
@@ -113,28 +119,40 @@ export function District({
           lookY: look.y,
           night: placeAt(stop + p).night,
           push: p,
+          fog,
           wake: reduce ? 1 : Math.min(1, p / 0.06),
         });
         cv.style.visibility = "visible";
+        cv.style.opacity = "1";
       };
 
       const top = () => section.current!.getBoundingClientRect().top + window.scrollY;
-      const begin = () => top() + (blend ? el.offsetHeight : 0);
-      const finish = () => top() + section.current!.offsetHeight - el.offsetHeight * (tail ? 2 : 1);
+      const begin = () => top() + (blend ? el.offsetHeight * CHANGE : 0);
+      const finish = () => top() + section.current!.offsetHeight - el.offsetHeight * (tail ? 1 + CHANGE : 1);
 
       const update = (self: ScrollTrigger) => {
         p = self.progress;
         range.current = { start: self.start, end: self.end };
         const y = self.scroll();
-        const from = self.start - (blend ? el.offsetHeight : 0);
+        const change = el.offsetHeight * CHANGE;
+        const from = self.start - (blend ? change : 0);
         on = started && y >= from - 1;
+        // Fog closes over the old district, the two swap while nothing can be seen, and it clears on the new one.
+        const arriving = blend ? clamp(0, 1, (y - from) / change) : 1;
+        const leaving = tail ? clamp(0, 1, (y - self.end + change * 0.12) / (change * 0.52)) : 0;
+        fog = Math.max(leaving, 1 - clamp(0, 1, (arriving - 0.48) / 0.52));
         // Without a blend it stays hidden until it sits exactly over what came before.
-        const shown = !on ? 0 : blend ? gsap.utils.clamp(0, 1, (y - from) / (el.offsetHeight * 0.85)) : 1;
-        el.style.opacity = String(shown);
+        const shown = !on ? 0 : clamp(0, 1, reduce ? arriving / 0.6 : (arriving - 0.4) / 0.07);
+        el.style.opacity = String(blend ? shown : Number(on));
+        el.style.setProperty("--unfogged", String(clamp(0, 1, 1 - fog * 1.7)));
         el.dataset.on = String(on && shown > 0.5);
-        el.dataset.live = String(on && p > 0.13);
-        if (on) report(stop + Math.min(p, 0.999));
-        if (p < 0.1 || y > self.end + el.offsetHeight * 0.4) setOpen(null);
+        el.dataset.live = String(on && p > 0.13 && leaving < 0.3);
+        // Halfway through the fog, the map and clock move on too.
+        if (leaving > 0 && y > self.end) {
+          // The next district reports from here.
+        } else if (on && (!blend || arriving > 0.4)) report(stop + Math.min(p, 0.999));
+        else if (on) report(stop - 0.001);
+        if (p < 0.1 || leaving > 0.3) setOpen(null);
         place();
         if (reduce && on) draw(8);
       };
@@ -167,6 +185,14 @@ export function District({
           onUpdate: () => update(tl.scrollTrigger!),
         });
       }
+      if (tail) {
+        ScrollTrigger.create({
+          trigger: section.current,
+          start: finish,
+          end: () => finish() + el.offsetHeight * CHANGE,
+          onUpdate: () => update(tl.scrollTrigger!),
+        });
+      }
 
       const observer = new ResizeObserver(() => {
         [w, h] = [el.clientWidth, el.clientHeight];
@@ -180,6 +206,7 @@ export function District({
       const lost = () => {
         scene = null;
         cv.style.visibility = "hidden";
+        cv.style.opacity = "0";
       };
       cv.addEventListener("webglcontextlost", lost);
 
@@ -193,21 +220,25 @@ export function District({
 
       let asked = false;
       let gone = false;
+      let still = 0;
       const tick = (time: number) => {
         const y = window.scrollY;
         const { start, end } = range.current;
-        // Built shortly before it is needed, and only drawn while it can be seen.
-        if (!asked && y > start - h * 3) {
+        // Built in a quiet moment, or at the latest shortly before it is needed. One at a time.
+        still = Math.abs(scroller.lenis?.velocity ?? 0) < 0.05 ? still + 1 : 0;
+        if (!asked && (y > start - h * 3 || still > 40 + stop * 50)) {
           asked = true;
           createScene(cv)
             .then((made) => {
               if (gone) return;
               scene = made;
+              // One hidden frame now, so the first visible one has nothing left to prepare.
+              if (!reduce) draw(time);
               if (reduce && on) draw(8);
             })
             .catch(() => {});
         }
-        if (reduce || !on || (tail && y > end + h)) return;
+        if (reduce || !on || (blend && fog === 1 && el.style.opacity === "0") || (tail && y > end + h * CHANGE * 0.6)) return;
         look.x += (aim.x - look.x) * 0.05;
         look.y += (aim.y - look.y) * 0.05;
         draw(time);

@@ -48,7 +48,7 @@ void main() {
 
   vec3 glow = c * (1.12 + .35 * night) * mix(.35, 1., power);
   /* At wake 0 this is the plain photograph, so it takes over from the flight unnoticed. */
-  gl_FragColor = vec4(mix(c, mix(dark, glow, max(lit, lamps * .8)), wake), 1.);
+  gl_FragColor = vec4(fogged(mix(c, mix(dark, glow, max(lit, lamps * .8)), wake)), 1.);
 }`;
 
 /** A small hand-placed guide to what is near, wet or sea in the photograph. */
@@ -81,5 +81,5 @@ function paintGuide() {
 }
 
 /** Drawn no larger than the photograph has detail for. */
-export const createStripScene = (canvas: HTMLCanvasElement, photo: HTMLImageElement) =>
+export const createStripScene = (canvas: HTMLCanvasElement, photo: ImageBitmap) =>
   createScene(canvas, FRAGMENT, { photo, guide: paintGuide() }, 2.2e6);
