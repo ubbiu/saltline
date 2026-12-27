@@ -1,5 +1,4 @@
-import { createScene } from "@/lib/shader";
-import { KIT, dice, pause, skyPhoto } from "@/lib/paint";
+import { KIT, dice, pause, sheet } from "@/lib/paint";
 
 /**
  * The swamp is drawn, not photographed. Silhouettes are painted once into a texture
@@ -7,7 +6,7 @@ import { KIT, dice, pause, skyPhoto } from "@/lib/paint";
  * reflected in the shader. The clouds are real, from the coast photograph, so the swamp
  * opens under the same dusk as the city and only slowly turns to night.
  */
-const FRAGMENT = `
+export const FRAGMENT = `
 uniform sampler2D shapes, coast;
 const float SHORE = .58;
 ${KIT}
@@ -145,13 +144,8 @@ const W = 2048;
 const H = 1156;
 
 async function paintShapes() {
-  const el = document.createElement("canvas");
-  el.width = W;
-  el.height = H;
-  const c = el.getContext("2d", { willReadFrequently: true })!;
-  c.fillRect(0, 0, W, H);
-  c.globalCompositeOperation = "lighter";
-  c.lineCap = "round";
+  const { el, c } = sheet(W, H);
+  c.lineJoin = "miter";
 
   const rnd = dice(7);
   const ink = (colour: string) => {
@@ -292,11 +286,8 @@ async function paintShapes() {
   return el;
 }
 
-async function paint() {
-  const coast = await skyPhoto();
+export async function paintSwamp() {
   const shapes = await paintShapes();
   await pause();
-  return { shapes, coast };
+  return { shapes };
 }
-
-export const createSwampScene = (canvas: HTMLCanvasElement) => createScene(canvas, FRAGMENT, paint(), 1.3e6);

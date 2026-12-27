@@ -242,6 +242,15 @@ export function buildCity() {
   m.box(...shed(-1.5, 4.8), 8.6, 0.3, 0.45, { y: 4.1, turn: SLANT, tint: PINK, glow: 1 });
   m.box(...shed(4.4, 4.6), 0.5, 0.4, 4.6, { turn: SLANT, tint: GLASS, glow: 1 });
 
+  // Sunrise: half a sun on the causeway
+  const last = stop("sunrise");
+  for (let i = 0; i < 14; i++) {
+    const [a, b] = [i, i + 1].map((k) => (k / 14) * Math.PI);
+    const on = (r: number, t: number): P3 => [last.x + Math.cos(t) * r, 0.6 + Math.sin(t) * r, last.y];
+    m.quad([on(0, a), on(5, a), on(5, b), on(0, b)], [0, 0, 1], LAMP, 1);
+    m.quad([on(5.8, a), on(6.5, a), on(6.5, b), on(5.8, b)], [0, 0, 1], PINK, 1);
+  }
+
   // Offshore: the plane you came in over the water on
   const sea = stop("offshore");
   const fly = (f: number, s: number, y: number): P3 => [sea.x + f * 0.88 - s * -0.47, 7 + y, sea.y - f * 0.47 + s * 0.88];

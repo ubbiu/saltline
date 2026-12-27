@@ -10,6 +10,7 @@ import { report } from "@/lib/journey";
 import { landings, scroller, travelTo } from "@/lib/scroller";
 import { still } from "@/lib/stills";
 import { TIPS } from "@/lib/tips";
+import { titleOver, titleReady } from "@/lib/warm";
 
 /** Frames needed before start unlocks: every 16th one, plus the last. */
 const FIRST_PASS = Math.ceil(FRAME_COUNT / 16) + 1;
@@ -55,13 +56,19 @@ export function Opening({ started, onStart }: { started: boolean; onStart: () =>
   }, [onStart]);
 
   useEffect(() => {
-    if (started) scroller.lenis?.start();
+    if (!started) return;
+    titleOver();
+    scroller.lenis?.start();
   }, [started]);
 
   useEffect(() => {
     landings.set("offshore", { at: () => 0, ready: () => true });
     return () => void landings.delete("offshore");
   }, []);
+
+  useEffect(() => {
+    if (ready) titleReady();
+  }, [ready]);
 
   // Like a console title screen: Enter works wherever focus is, unless it is on a control.
   useEffect(() => {

@@ -72,12 +72,18 @@ vec3 nightSky(vec2 v, float horizon, vec2 moon) {
 }
 `;
 
+export type Board = HTMLCanvasElement | OffscreenCanvas;
+
+function board(w: number, h: number): Board {
+  if (typeof document === "undefined") return new OffscreenCanvas(w, h);
+  return Object.assign(document.createElement("canvas"), { width: w, height: h });
+}
+
 /** A black canvas where each colour channel is a separate mask for a shader. */
 export function sheet(w: number, h: number) {
-  const el = document.createElement("canvas");
-  el.width = w;
-  el.height = h;
-  const c = el.getContext("2d", { willReadFrequently: true })!;
+  const el = board(w, h);
+  // Both kinds draw the same way.
+  const c = el.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D;
   c.fillRect(0, 0, w, h);
   c.globalCompositeOperation = "lighter";
   c.lineCap = "round";

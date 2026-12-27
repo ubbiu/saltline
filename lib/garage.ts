@@ -25,6 +25,8 @@ export const PAINTS = [
 /** What has been picked. The scene reads this on every frame. */
 export const garage = {
   paints: [0, 2, 1],
+  /** The last one picked, painted or turned: it takes you to the sunrise */
+  mine: 0,
   /** How far each car has been turned by hand */
   turns: [0, 0, 0],
 };

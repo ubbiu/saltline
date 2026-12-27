@@ -3,7 +3,7 @@
 import { useCallback, useRef } from "react";
 import { District, type Spot } from "@/components/District";
 import { still } from "@/lib/stills";
-import { createStripScene } from "@/lib/strip-scene";
+import { createStripScene, warmStripScene } from "@/lib/strip-scene";
 
 const SPOTS: Spot[] = [
   {
@@ -40,7 +40,8 @@ const strip = still("strip");
 
 export function Beachfront({ started }: { started: boolean }) {
   const photo = useRef<HTMLImageElement>(null);
-  const scene = useCallback(async (canvas: HTMLCanvasElement) => {
+  const scene = useCallback(async (canvas: HTMLCanvasElement, early?: boolean) => {
+    if (early) return warmStripScene(canvas);
     await photo.current!.decode();
     // From the cache, and decoded off the main thread: handing over the <img> would stall the scroll.
     const file = await fetch(photo.current!.currentSrc).then((r) => r.blob());

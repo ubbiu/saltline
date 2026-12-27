@@ -17,7 +17,8 @@ import {
 } from "three";
 import { carAt, garage, PAINTS } from "@/lib/garage";
 import { pause } from "@/lib/paint";
-import { FOG, type Scene } from "@/lib/shader";
+import { context3D, FOG, type Scene } from "@/lib/shader";
+import { nextFrame, resize } from "@/lib/warm";
 
 /**
  * A dark showroom under one tube light. Three cars stand on a carousel, each on its own turntable.
@@ -27,6 +28,7 @@ import { FOG, type Scene } from "@/lib/shader";
 /** Middle of the carousel to a car, in car-sized metres */
 const RADIUS = 3.5;
 const WALL = 11;
+const MAX = 2.1e6;
 const TUBE = { half: 2.3, y: 2.36, z: -0.9 };
 
 const COMMON = `
@@ -92,7 +94,7 @@ vec3 wall(vec2 p) {
 }
 `;
 
-const CAR = {
+export const CAR = {
   vertexShader: `
 attribute float part;
 uniform mat4 pose;
@@ -221,7 +223,7 @@ void main() {
 }`,
 };
 
-const VEIL = {
+export const VEIL = {
   vertexShader: `void main() { gl_Position = vec4(position.xy, 0., 1.); }`,
   fragmentShader: `precision highp float;
 uniform vec2 stage;
@@ -230,7 +232,16 @@ ${FOG}
 void main() { gl_FragColor = fogLayer(); }`,
 };
 
-async function loadCars() {
+type Models = BufferGeometry[];
+let models: Promise<Models> | null = null;
+/** Fetched once: the garage and the sunrise share them. */
+export function loadCars() {
+  models ??= unpack();
+  models.catch(() => (models = null));
+  return models;
+}
+
+async function unpack(): Promise<Models> {
   const file = await fetch("/cars/cars.bin").then((r) => {
     if (!r.ok) throw new Error("cars.bin");
     return r.arrayBuffer();
@@ -265,10 +276,38 @@ async function loadCars() {
 }
 
 // Colours are written as they should appear on screen, as in every other scene here.
-const paints = PAINTS.map(({ colour }) => new Color().setStyle(colour, LinearSRGBColorSpace));
+export const paints = PAINTS.map(({ colour }) => new Color().setStyle(colour, LinearSRGBColorSpace));
+
+export const ratioFor = (w: number, h: number, maxPixels: number) =>
+  Math.min(devicePixelRatio, 1.5, Math.sqrt(maxPixels / (w * h)));
+
+/** Compiles and draws each part once, a frame apart, so the first real picture has nothing left to prepare. */
+export async function settle(renderer: WebGLRenderer, world: World, camera: PerspectiveCamera, maxPixels: number) {
+  const parts = [...world.children];
+  for (const part of parts) {
+    await nextFrame();
+    await renderer.compileAsync(part, camera, world);
+  }
+  for (const part of parts) part.visible = false;
+  for (const part of parts) {
+    await nextFrame();
+    part.visible = true;
+    renderer.render(world, camera);
+    part.visible = false;
+  }
+  for (const part of parts) part.visible = true;
+
+  const { domElement: canvas } = renderer;
+  const { clientWidth: w, clientHeight: h } = canvas;
+  if (w && h) {
+    const ratio = ratioFor(w, h, maxPixels);
+    await resize(canvas, Math.floor(w * ratio), Math.floor(h * ratio));
+  }
+  await nextFrame();
+}
 
 export async function createGarageScene(canvas: HTMLCanvasElement): Promise<Scene | null> {
-  const context = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "low-power" });
+  const context = context3D(canvas);
   if (!context) return null;
   // One piece of work per frame, so the scroll keeps moving meanwhile.
   const models = await loadCars();
@@ -334,9 +373,7 @@ export async function createGarageScene(canvas: HTMLCanvasElement): Promise<Scen
   const veil = { ...shared, stage: { value: new Vector2() }, fog: { value: 0 } };
   const fog = add(new PlaneGeometry(2, 2), new ShaderMaterial({ ...VEIL, uniforms: veil, transparent: true, depthTest: false }), 9);
 
-  await pause();
-  await renderer.compileAsync(world, camera);
-  await pause();
+  await settle(renderer, world, camera, MAX);
 
   const full = new Vector4();
   let still = false;
@@ -344,7 +381,7 @@ export async function createGarageScene(canvas: HTMLCanvasElement): Promise<Scen
     draw(time, view) {
       const { clientWidth: w, clientHeight: h } = canvas;
       if (!w || !h) return;
-      const ratio = Math.min(devicePixelRatio, 1.5, Math.sqrt(2.1e6 / (w * h)));
+      const ratio = ratioFor(w, h, MAX);
       renderer.getViewport(full);
       if (full.z !== w || full.w !== h || renderer.getPixelRatio() !== ratio) {
         renderer.setPixelRatio(ratio);

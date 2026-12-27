@@ -8,7 +8,7 @@
 | `public/media/strip.png` | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
 | `public/media/intro.mp4` | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
 | `public/flight/*`, `public/stills/*` | Made from the three files above by `npm run media` | Same as the source files |
-| `app/icon.svg`, the minimap, the lifeguard hut, the Swamp, Bridge and Downtown scenes (their clouds come from coast.png), the Garage showroom around the cars, the 3D city map and the button art | Drawn in code for this project | Original work |
+| `app/icon.svg`, the minimap, the lifeguard hut, the Swamp, Bridge and Downtown scenes (their clouds come from coast.png), the Garage showroom and the Sunrise causeway around the cars, the 3D city map and the button art | Drawn in code for this project | Original work |
 
 ## Fonts
 

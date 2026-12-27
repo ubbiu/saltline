@@ -1,4 +1,4 @@
-import { createScene } from "@/lib/shader";
+import { createScene, prepare } from "@/lib/shader";
 
 /**
  * Brings the strip photograph to life: depth as the pointer moves, faulty neon,
@@ -79,6 +79,8 @@ function paintGuide() {
   shape("rgb(0 0 255)", [[-0.1, 0.655], [0.23, 0.665], [0.2, 0.7], [0.08, 0.76], [-0.1, 0.76]]);
   return el;
 }
+
+export const warmStripScene = (canvas: HTMLCanvasElement) => prepare(canvas, FRAGMENT).then(() => null);
 
 /** Drawn no larger than the photograph has detail for. */
 export const createStripScene = (canvas: HTMLCanvasElement, photo: ImageBitmap) =>

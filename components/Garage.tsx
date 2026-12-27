@@ -4,9 +4,15 @@ import { useCallback, useRef, useState, type CSSProperties, type PointerEvent } 
 import { District } from "@/components/District";
 import { BEATS, carAt, CARS, garage, PAINTS } from "@/lib/garage";
 import { landings, travelTo } from "@/lib/scroller";
+import { context3D } from "@/lib/shader";
 
-const createScene = (canvas: HTMLCanvasElement) =>
-  import("@/lib/garage-scene").then(({ createGarageScene }) => createGarageScene(canvas));
+const createScene = async (canvas: HTMLCanvasElement, early?: boolean) => {
+  if (early) {
+    context3D(canvas);
+    return null;
+  }
+  return import("@/lib/garage-scene").then(({ createGarageScene }) => createGarageScene(canvas));
+};
 
 const NO_SPOTS: never[] = [];
 const STILL: [number, number][] = [
@@ -25,9 +31,13 @@ export function Garage({ started }: { started: boolean }) {
 
   const onProgress = useCallback((p: number) => setCar(Math.round(carAt(p))), []);
 
-  const bring = (i: number) => travelTo(landings.get("garage")!.at(BEATS[i]), 1.4);
+  const bring = (i: number) => {
+    garage.mine = i;
+    travelTo(landings.get("garage")!.at(BEATS[i]), 1.4);
+  };
 
   const repaint = (i: number) => {
+    garage.mine = car;
     garage.paints = garage.paints.map((was, k) => (k === car ? i : was));
     setPaints(garage.paints);
     setTried(true);
@@ -40,6 +50,7 @@ export function Garage({ started }: { started: boolean }) {
     },
     onPointerMove: (e: PointerEvent) => {
       if (from.current === null) return;
+      garage.mine = car;
       garage.turns[car] += (e.clientX - from.current) * 0.011;
       from.current = e.clientX;
       setTurned(garage.turns[car]);
@@ -58,6 +69,7 @@ export function Garage({ started }: { started: boolean }) {
       pan={STILL}
       started={started}
       blend
+      tail
       drawStill
       patient
       createScene={createScene}

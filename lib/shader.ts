@@ -1,3 +1,5 @@
+import { nextFrame, resize } from "@/lib/warm";
+
 /** What a district tells its scene on every frame. */
 export type View = {
   /** Crop position, 0 to 1 */
@@ -42,7 +44,13 @@ vec4 fogLayer() {
 }
 `;
 
-const HEADER = `precision highp float;
+const HEADER = `#extension GL_EXT_shader_texture_lod : enable
+precision highp float;
+/* No picture here has smaller copies. Saying so spares the driver working out which one to use, and seconds of compiling. */
+#ifdef GL_EXT_shader_texture_lod
+vec4 plain(sampler2D picture, vec2 at) { return texture2DLodEXT(picture, at, 0.); }
+#define texture2D plain
+#endif
 uniform vec2 stage, size, focus, look;
 uniform float time, night, push, wake, fog;
 /* Position in the 85:48 picture, cropped the way object-fit: cover would. */
@@ -57,17 +65,20 @@ vec3 fogged(vec3 c) {
 }
 `;
 
-/** A full-screen fragment shader. Returns null where WebGL is missing, leaving what is underneath. */
-export async function createScene(
-  canvas: HTMLCanvasElement,
-  fragment: string,
-  /** May still be being painted: the shader is prepared meanwhile */
-  painting: Record<string, TexImageSource> | Promise<Record<string, TexImageSource>>,
-  maxPixels: number,
-): Promise<Scene | null> {
+type Ready = { gl: WebGLRenderingContext; program: WebGLProgram };
+const prepared = new WeakMap<HTMLCanvasElement, Promise<Ready | null>>();
+
+/** The slow half of a scene: starting the graphics chip and compiling. Safe to ask for early; it is only done once. */
+export function prepare(canvas: HTMLCanvasElement, fragment: string) {
+  if (!prepared.has(canvas)) prepared.set(canvas, compile(canvas, fragment));
+  return prepared.get(canvas)!;
+}
+
+async function compile(canvas: HTMLCanvasElement, fragment: string): Promise<Ready | null> {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
   if (!gl) return null;
 
+  gl.getExtension("EXT_shader_texture_lod");
   const program = gl.createProgram()!;
   const shaders = ([[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, HEADER + fragment]] as const).map(([type, source]) => {
     const shader = gl.createShader(type)!;
@@ -86,37 +97,78 @@ export async function createScene(
     if (!gl.isContextLost()) console.error("Scene:", ...shaders.map((s) => gl.getShaderInfoLog(s)));
     return null;
   }
-  const textures = await painting;
-  if (gl.isContextLost()) return null;
   gl.useProgram(program);
-
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const corner = gl.getAttribLocation(program, "p");
   gl.enableVertexAttribArray(corner);
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+  return { gl, program };
+}
+
+/** What the 3D library asks about as it starts */
+const ASKED = [
+  "EXT_color_buffer_float",
+  "EXT_color_buffer_half_float",
+  "WEBGL_clip_cull_distance",
+  "OES_texture_float_linear",
+  "WEBGL_multisampled_render_to_texture",
+  "WEBGL_render_shared_exponent",
+  "EXT_texture_filter_anisotropic",
+  "KHR_parallel_shader_compile",
+];
+
+/** The same head start for the scenes that use the 3D library, without fetching it. */
+export function context3D(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "low-power" });
+  // The first question makes the page wait for the chip, so ask it now.
+  gl?.getParameter(gl.MAX_TEXTURE_SIZE);
+  for (const name of ASKED) gl?.getExtension(name);
+  return gl;
+}
+
+/** A full-screen fragment shader. Returns null where WebGL is missing, leaving what is underneath. */
+export async function createScene(
+  canvas: HTMLCanvasElement,
+  fragment: string,
+  /** May still be being painted: the shader is prepared meanwhile */
+  painting: Record<string, TexImageSource> | Promise<Record<string, TexImageSource>>,
+  maxPixels: number,
+): Promise<Scene | null> {
+  const [made, textures] = await Promise.all([prepare(canvas, fragment), painting]);
+  if (!made || made.gl.isContextLost()) return null;
+  const { gl, program } = made;
 
   const at = (name: string) => gl.getUniformLocation(program, name);
-  Object.entries(textures).forEach(([name, image], unit) => {
+  for (const [unit, [name, image]] of Object.entries(textures).entries()) {
+    // Large pictures: one a frame
+    await nextFrame();
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform1i(at(name), unit);
-  });
+  }
   const u = Object.fromEntries(
     ["stage", "size", "focus", "look", "time", "night", "push", "wake", "fog"].map((n) => [n, at(n)]),
   );
 
+  const wanted = () => {
+    const { clientWidth: w, clientHeight: h } = canvas;
+    const scale = Math.min(devicePixelRatio, 1.5, Math.sqrt(maxPixels / (w * h || 1)));
+    return [Math.round(w * scale), Math.round(h * scale)];
+  };
+  const [w, h] = wanted();
+  if (w && h) await resize(canvas, w, h);
+  gl.viewport(0, 0, w, h);
+  await nextFrame();
+
   return {
     draw(time, v) {
-      const { clientWidth: w, clientHeight: h } = canvas;
-      if (!w || !h) return;
-      const scale = Math.min(devicePixelRatio, 1.5, Math.sqrt(maxPixels / (w * h)));
-      const cw = Math.round(w * scale);
-      const ch = Math.round(h * scale);
+      const [cw, ch] = wanted();
+      if (!cw || !ch) return;
       if (canvas.width !== cw || canvas.height !== ch) {
         canvas.width = cw;
         canvas.height = ch;

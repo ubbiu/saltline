@@ -1,7 +1,8 @@
 "use client";
 
 import { District, type Spot } from "@/components/District";
-import { createBridgeScene, onBridge } from "@/lib/bridge-scene";
+import { onBridge } from "@/lib/bridge-scene";
+import { createBridgeScene } from "@/lib/scenes";
 
 const SPOTS: Spot[] = [
   {

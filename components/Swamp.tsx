@@ -1,7 +1,7 @@
 "use client";
 
 import { District, type Spot } from "@/components/District";
-import { createSwampScene } from "@/lib/swamp-scene";
+import { createSwampScene } from "@/lib/scenes";
 
 const SPOTS: Spot[] = [
   {

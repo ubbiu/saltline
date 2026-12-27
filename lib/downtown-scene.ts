@@ -1,5 +1,4 @@
-import { KIT, NIGHT, dice, pause, sheet, skyPhoto } from "@/lib/paint";
-import { createScene } from "@/lib/shader";
+import { KIT, NIGHT, dice, pause, sheet } from "@/lib/paint";
 
 /**
  * Downtown is built from flat layers standing at real distances, in metres: far towers, a
@@ -22,7 +21,7 @@ export const onStreet =
     (HORIZON - ((y - eye(p)) * LENS) / FRONT) * 100,
   ];
 
-const FRAGMENT = `
+export const FRAGMENT = `
 uniform sampler2D far, middle, front, palm;
 ${KIT}
 ${NIGHT}
@@ -437,8 +436,7 @@ function paintPalm() {
   return el;
 }
 
-async function paint() {
-  const coast = await skyPhoto();
+export async function paintDowntown() {
   // Tallest near the middle, falling away to the sides
   const far = await paintRow(1536, 528, 11, [44, 92], [7, 8], (t) => 0.26 + 0.7 * Math.exp(-(((t - 0.47) * 4.2) ** 2)));
   await pause();
@@ -448,7 +446,5 @@ async function paint() {
   await pause();
   const palm = paintPalm();
   await pause();
-  return { coast, far, middle, front, palm };
+  return { far, middle, front, palm };
 }
-
-export const createDowntownScene = (canvas: HTMLCanvasElement) => createScene(canvas, FRAGMENT, paint(), 1.2e6);

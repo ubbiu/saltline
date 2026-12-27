@@ -1,5 +1,4 @@
-import { KIT, NIGHT, dice, pause, sheet, skyPhoto } from "@/lib/paint";
-import { createScene } from "@/lib/shader";
+import { KIT, NIGHT, dice, pause, sheet } from "@/lib/paint";
 
 /**
  * The bridge is a small 3D world, in metres, worked out per pixel: a wet deck, towers every
@@ -21,7 +20,7 @@ export function onBridge(x: number, y: number, z: number) {
   };
 }
 
-const FRAGMENT = `
+export const FRAGMENT = `
 uniform sampler2D city, people;
 ${KIT}
 ${NIGHT}
@@ -279,13 +278,10 @@ function paintPeople() {
   return el;
 }
 
-async function paint() {
-  const coast = await skyPhoto();
+export async function paintBridge() {
   const city = await paintCity();
   await pause();
   const people = paintPeople();
   await pause();
-  return { coast, city, people };
+  return { city, people };
 }
-
-export const createBridgeScene = (canvas: HTMLCanvasElement) => createScene(canvas, FRAGMENT, paint(), 1.05e6);

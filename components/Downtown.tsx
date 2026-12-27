@@ -1,7 +1,8 @@
 "use client";
 
 import { District, type Spot } from "@/components/District";
-import { createDowntownScene, onStreet } from "@/lib/downtown-scene";
+import { onStreet } from "@/lib/downtown-scene";
+import { createDowntownScene } from "@/lib/scenes";
 
 const SPOTS: Spot[] = [
   {

@@ -7,6 +7,7 @@ import { Chevrons } from "@/components/Chevrons";
 import { placeAt, report } from "@/lib/journey";
 import { landings, scroller, travelTo } from "@/lib/scroller";
 import type { Scene } from "@/lib/shader";
+import { warmUp } from "@/lib/warm";
 
 export type Spot = {
   name: string;
@@ -35,7 +36,8 @@ type Props = {
   tail?: boolean;
   /** Under reduced motion: draw the scene as a still picture, or leave the backdrop alone */
   drawStill?: boolean;
-  createScene: (canvas: HTMLCanvasElement) => Promise<Scene | null>;
+  /** `early` only gets the graphics chip ready; nothing is painted or fetched */
+  createScene: (canvas: HTMLCanvasElement, early?: boolean) => Promise<Scene | null>;
   /** Behind the live scene, sized to the picture */
   backdrop?: ReactNode;
   /** In front of the live scene, sized to the picture */
@@ -168,7 +170,7 @@ export function District({
         el.dataset.on = String(on && shown > 0.5);
         el.dataset.live = String(on && p > 0.13 && leaving < 0.3);
         // The title has left, so its place is free.
-        el.dataset.clear = String(on && p > 0.21);
+        el.dataset.clear = String(on && p > 0.21 && leaving < 0.3);
         // Halfway through the fog, the map and clock move on too.
         if (leaving > 0 && y > self.end) {
           // The next district reports from here.
@@ -226,6 +228,7 @@ export function District({
         if (reduce && on) draw(8);
       });
       observer.observe(el);
+      if (!started && (!reduce || drawStill)) warmUp(() => createScene(cv, true), patient ? "quick" : "slow");
       if (!started || (reduce && !drawStill)) return () => observer.disconnect();
 
       // If the graphics chip drops out, fall back to the backdrop.

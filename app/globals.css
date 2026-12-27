@@ -746,6 +746,97 @@ canvas.living {
   font-size: 0.95rem;
 }
 
+/* Sunrise */
+
+.dawn {
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 48% 46%, #ffe0a6 0 3.4%, rgb(255 160 95 / 0.55) 3.8%, transparent 32%),
+    linear-gradient(#3b3f78, #94528f 26%, #ee6275 41%, #ff9a5c 51.6%, #8a4a63 52%, #2a1d33 78%, #14161f);
+}
+
+.ending {
+  position: absolute;
+  left: var(--clear);
+  right: var(--edge);
+  bottom: calc(100lvh - 100svh + env(safe-area-inset-bottom) + clamp(1.5rem, 5vh, 3.5rem));
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 1.2rem;
+  transition:
+    opacity 0.45s,
+    translate 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.45s;
+}
+
+/* Kept reachable by keyboard: focusing the button brings it on screen. */
+.ending:has(button) {
+  visibility: visible;
+  pointer-events: none;
+}
+
+.ending[data-shown="true"] {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+  transition-delay: 0.25s;
+}
+
+.ending[data-shown="true"] button {
+  pointer-events: auto;
+}
+
+.ending-word {
+  --w: 70;
+  font-family: var(--font-display), sans-serif;
+  font-stretch: calc(var(--w) * 1%);
+  font-size: clamp(2.6rem, 7.2vw, 8.5rem);
+  font-weight: 900;
+  line-height: 0.92;
+  text-transform: uppercase;
+  transition: --w 0.9s 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ending[data-shown="true"] .ending-word {
+  --w: 132;
+}
+
+.ending-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  margin-top: 1.75rem;
+}
+
+.ending-foot strong {
+  color: var(--lamp);
+}
+
+.again {
+  font-size: clamp(1.15rem, 1.8vw, 1.6rem);
+}
+
+.again-fog {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background:
+    radial-gradient(ellipse 34% 42% at 68% 45%, rgb(255 66 122 / 0.18), rgb(255 66 122 / 0.08) 45%, transparent),
+    linear-gradient(#2d2f52, #3c3556 24%, #6b4a62 40%, #8f596b 58%, #6b4a62 76%, #3c3556);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.65s,
+    visibility 0.65s;
+}
+
+.again-fog[data-fog="closing"] {
+  opacity: 1;
+  visibility: visible;
+}
+
 /* Shown only if a drawn district's live scene can't be. */
 .drawn-sky {
   width: 100%;
@@ -1121,7 +1212,10 @@ canvas.living {
   margin-top: 0.95rem;
   font-size: 0.95rem;
   line-height: 1.2;
-  text-shadow: 0 1px 6px var(--asphalt);
+  text-shadow:
+    0 0 2px var(--asphalt),
+    0 0 5px var(--asphalt),
+    0 1px 10px var(--asphalt);
 }
 
 .hud-clock {
@@ -1152,6 +1246,18 @@ canvas.living {
 [data-started="true"] .radio[data-early="false"] {
   opacity: 1;
   visibility: visible;
+}
+
+/* Still playing back at the title: just the switch, out of the title's way. */
+[data-started="true"] .radio[data-early="true"][data-on="true"] {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom) + 1.25rem);
+  opacity: 1;
+  visibility: visible;
+}
+
+.radio[data-early="true"] :is(.stations, .station-next, .signal) {
+  display: none !important;
 }
 
 .radio button {
@@ -1806,6 +1912,10 @@ canvas.living {
     font-size: 11.4vw;
   }
 
+  .ending-word {
+    font-size: 11.2vw;
+  }
+
   :is(#beachfront, #downtown) .stretch {
     font-size: 8.8vw;
   }
@@ -1824,6 +1934,10 @@ canvas.living {
 
 /* Side by side, clear of the hotspots underneath. */
 @media (max-width: 359px) {
+  .ending-word {
+    font-size: 10vw;
+  }
+
   .radio[data-on="true"] {
     grid-template-columns: auto auto;
   }
@@ -1861,7 +1975,8 @@ canvas.living {
     font-size: 1.05rem;
   }
 
-  .stretch {
+  .stretch,
+  .ending-word {
     font-size: 15vh;
   }
 }
@@ -1886,6 +2001,8 @@ canvas.living {
     transition: none;
   }
 
+  .ending,
+  .ending-word,
   .bars i,
   .needle,
   .station,
