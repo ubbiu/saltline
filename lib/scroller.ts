@@ -8,7 +8,7 @@ export const scroller: { lenis: Lenis | null; covered: boolean } = {
 };
 
 /** Where the city map can take you: a scroll position, and whether there is something to see there yet. */
-export const landings = new Map<string, { at: () => number; ready: () => boolean }>();
+export const landings = new Map<string, { at: (progress?: number) => number; ready: () => boolean }>();
 
 export function travelTo(y: number, seconds = 1.6) {
   if (scroller.lenis) {

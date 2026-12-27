@@ -47,6 +47,7 @@ export function Downtown({ started }: { started: boolean }) {
       pan={PAN}
       started={started}
       blend
+      tail
       drawStill
       createScene={createDowntownScene}
       backdrop={<div className="drawn-sky" />}

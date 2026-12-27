@@ -40,6 +40,13 @@ type Props = {
   backdrop?: ReactNode;
   /** In front of the live scene, sized to the picture */
   props?: ReactNode;
+  /** Over everything, sized to the screen */
+  children?: ReactNode;
+  /** Build only when it is close, rather than in any quiet moment */
+  patient?: boolean;
+  onProgress?: (p: number) => void;
+  /** Under reduced motion, a change here redraws the still picture */
+  version?: string;
 };
 
 const RATIO = 85 / 48;
@@ -76,6 +83,10 @@ export function District({
   createScene,
   backdrop,
   props,
+  children,
+  patient = false,
+  onProgress,
+  version,
 }: Props) {
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -85,6 +96,7 @@ export function District({
   const caption = useRef<HTMLHeadingElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const range = useRef({ start: Infinity, end: Infinity });
+  const redraw = useRef(() => {});
 
   const [open, setOpen] = useState<number | null>(null);
   const [found, setFound] = useState<number[]>([]);
@@ -128,6 +140,7 @@ export function District({
           push: p,
           fog,
           wake: reduce ? 1 : Math.min(1, p / 0.06),
+          still: reduce,
         });
         cv.style.visibility = "visible";
         cv.style.opacity = "1";
@@ -154,6 +167,8 @@ export function District({
         el.style.setProperty("--unfogged", String(clamp(0, 1, 1 - fog * 1.7)));
         el.dataset.on = String(on && shown > 0.5);
         el.dataset.live = String(on && p > 0.13 && leaving < 0.3);
+        // The title has left, so its place is free.
+        el.dataset.clear = String(on && p > 0.21);
         // Halfway through the fog, the map and clock move on too.
         if (leaving > 0 && y > self.end) {
           // The next district reports from here.
@@ -161,6 +176,10 @@ export function District({
         else if (on) report(stop - 0.001);
         if (p < 0.1 || leaving > 0.3) setOpen(null);
         place();
+        onProgress?.(p);
+        if (reduce && on) draw(8);
+      };
+      redraw.current = () => {
         if (reduce && on) draw(8);
       };
 
@@ -234,7 +253,7 @@ export function District({
         const { start, end } = range.current;
         // Built in a quiet moment, or at the latest shortly before it is needed. One at a time.
         still = Math.abs(scroller.lenis?.velocity ?? 0) < 0.05 ? still + 1 : 0;
-        if (!asked && ((y > start - h * 3 && y < end + h * 2) || still > 40 + stop * 50)) {
+        if (!asked && ((y > start - h * 3 && y < end + h * 2) || (!patient && still > 40 + stop * 50))) {
           asked = true;
           createScene(cv)
             .then((made) => {
@@ -263,12 +282,16 @@ export function District({
     });
 
     return () => mm.revert();
-  }, [started, stop, spots, pan, fy, blend, tail, drawStill, createScene]);
+  }, [started, stop, spots, pan, fy, blend, tail, drawStill, createScene, patient, onProgress]);
+
+  useEffect(() => {
+    redraw.current();
+  }, [version]);
 
   // A little way in, where the title has arrived.
   useEffect(() => {
     landings.set(id, {
-      at: () => range.current.start + (range.current.end - range.current.start) * 0.1,
+      at: (f = 0.1) => range.current.start + (range.current.end - range.current.start) * f,
       ready: () =>
         canvas.current!.style.visibility === "visible" ||
         (!drawStill && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
@@ -356,6 +379,8 @@ export function District({
             </button>
           ))}
         </div>
+
+        {children}
 
         <div className="caption" data-open={open !== null} role="region" aria-label="What you found" inert={open === null}>
           {open !== null && (

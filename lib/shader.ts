@@ -12,28 +12,23 @@ export type View = {
   fog: number;
   lookX: number;
   lookY: number;
+  /** One still picture, for reduced motion */
+  still?: boolean;
 };
 
 export type Scene = { draw(time: number, view: View): void };
 
 const VERTEX = `attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 
-const HEADER = `precision highp float;
-uniform vec2 stage, size, focus, look;
-uniform float time, night, push, wake, fog;
-/* Position in the 85:48 picture, cropped the way object-fit: cover would. */
-vec2 picture() {
-  vec2 px = vec2(gl_FragCoord.x, stage.y - gl_FragCoord.y);
-  return (px - (stage - size) * focus) / size;
-}
+/** Needs `stage`, `time` and `fog`. The same fog in every scene, tied to the screen, so one can be swapped for another inside it. */
+export const FOG = `
 float fogHash(vec2 p) { return fract(sin(dot(p, vec2(27.6, 157.3))) * 43758.5453); }
 float fogNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3. - 2. * f);
   return mix(mix(fogHash(i), fogHash(i + vec2(1, 0)), f.x), mix(fogHash(i + vec2(0, 1)), fogHash(i + 1.), f.x), f.y);
 }
-/* The same fog in every scene, tied to the screen, so one can be swapped for another inside it. */
-vec3 fogged(vec3 c) {
+vec4 fogLayer() {
   vec2 q = gl_FragCoord.xy / stage.y;
   float n = fogNoise(q * 2.3 + vec2(time * .05, 0.)) * .6 + fogNoise(q * 5.1 - vec2(time * .04, time * .02)) * .4;
   float level = exp(-pow((q.y - .40) / .30, 2.));
@@ -43,7 +38,22 @@ vec3 fogged(vec3 c) {
   float across = q.x * stage.y / stage.x;
   veil += vec3(1., .26, .48) * .16 * exp(-pow((across - .68) / .16, 2.) - pow((q.y - .55) / .2, 2.));
   veil += vec3(.20, .80, .72) * .09 * exp(-pow((across - .28) / .18, 2.) - pow((q.y - .42) / .16, 2.));
-  return mix(c, veil, density);
+  return vec4(veil, density);
+}
+`;
+
+const HEADER = `precision highp float;
+uniform vec2 stage, size, focus, look;
+uniform float time, night, push, wake, fog;
+/* Position in the 85:48 picture, cropped the way object-fit: cover would. */
+vec2 picture() {
+  vec2 px = vec2(gl_FragCoord.x, stage.y - gl_FragCoord.y);
+  return (px - (stage - size) * focus) / size;
+}
+${FOG}
+vec3 fogged(vec3 c) {
+  vec4 veil = fogLayer();
+  return mix(c, veil.rgb, veil.a);
 }
 `;
 

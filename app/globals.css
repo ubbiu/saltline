@@ -537,6 +537,205 @@ canvas.living {
   filter: drop-shadow(0 0 8px var(--lamp));
 }
 
+/* Garage */
+
+.dark-room {
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(ellipse 26% 16% at 78% 47%, rgb(255 77 134 / 0.4), transparent),
+    radial-gradient(ellipse 34% 26% at 50% 24%, rgb(255 230 205 / 0.2), transparent),
+    linear-gradient(#0d0a18, #1c1530 48%, #120e1f 50%, #0a0814);
+}
+
+.turner,
+.showroom {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+
+[data-clear="true"] :is(.turner, .showroom) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.turner {
+  inset: 0;
+  cursor: grab;
+  /* Sideways turns the car, up and down still scrolls. */
+  touch-action: pan-y;
+}
+
+.turner:active {
+  cursor: grabbing;
+}
+
+.showroom {
+  left: var(--clear);
+  right: var(--edge);
+  bottom: calc(100lvh - 100svh + env(safe-area-inset-bottom) + clamp(1.25rem, 4vh, 2.75rem));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
+}
+
+[data-clear="true"] .showroom {
+  pointer-events: none;
+}
+
+[data-clear="true"] .showroom :is(button, label) {
+  pointer-events: auto;
+}
+
+.car-names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+}
+
+.car-name {
+  --w: 84;
+  min-height: 2.75rem;
+  font-family: var(--font-display), sans-serif;
+  font-stretch: calc(var(--w) * 1%);
+  font-size: clamp(1.15rem, 2.1vw, 2.1rem);
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: linear-gradient(var(--glass), var(--glass)) left 88% / 0 3px no-repeat;
+  transition:
+    --w 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    background-size 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.2s;
+}
+
+.car-name[aria-pressed="true"] {
+  --w: 124;
+  color: var(--glass);
+  background-size: 100% 3px;
+}
+
+@media (hover: hover) {
+  .car-name:hover {
+    color: var(--glass);
+    background-size: 100% 3px;
+  }
+}
+
+.showroom-car p {
+  max-width: 36rem;
+  min-height: 3em;
+  margin-top: 0.5rem;
+  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+  text-wrap: pretty;
+}
+
+.paints {
+  flex: none;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.paints legend {
+  padding: 0;
+}
+
+.paints strong {
+  color: var(--lamp);
+}
+
+.paint-row {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0.65rem 0 0.55rem;
+}
+
+.paint {
+  position: relative;
+  width: 3rem;
+  aspect-ratio: 1;
+  cursor: pointer;
+}
+
+.paint input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+/* A drop of paint in a lit ring. */
+.paint span {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--paint);
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, rgb(255 255 255 / 0.75), transparent 26%) var(--paint);
+  background-clip: content-box;
+  padding: 4px;
+  pointer-events: none;
+  transition: scale 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.paint span::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  box-shadow: 0 0 1.1em var(--paint);
+  opacity: 0.3;
+}
+
+/* They light up one after another until somebody has tried one. */
+[data-clear="true"] .paints[data-tried="false"] .paint span::after {
+  animation: beckon 2.4s calc(var(--i) * 0.16s) ease-in-out infinite;
+}
+
+@keyframes beckon {
+  0%,
+  45%,
+  100% {
+    opacity: 0.2;
+  }
+  18% {
+    opacity: 1;
+  }
+}
+
+.paint input:checked + span {
+  border-color: var(--salt);
+}
+
+.paint input:checked + span::after {
+  opacity: 1;
+}
+
+.paint:hover span {
+  scale: 1.12;
+}
+
+.paint:active span {
+  scale: 0.92;
+}
+
+.paint input:focus-visible + span {
+  outline: 3px solid var(--glass);
+  outline-offset: 4px;
+}
+
+.turn-hint {
+  font-size: 0.95rem;
+}
+
 /* Shown only if a drawn district's live scene can't be. */
 .drawn-sky {
   width: 100%;
@@ -1247,6 +1446,14 @@ canvas.living {
     display: none;
   }
 
+  .showroom {
+    gap: 0.75rem 2rem;
+  }
+
+  .car-names {
+    gap: 0 1rem;
+  }
+
   .hud-text {
     flex-direction: column;
     justify-content: flex-start;
@@ -1261,6 +1468,30 @@ canvas.living {
 }
 
 @media (max-aspect-ratio: 4/5) {
+  .showroom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .car-name {
+    font-size: clamp(0.82rem, 4.2vw, 2rem);
+  }
+
+  .car-name[aria-pressed="true"] {
+    --w: 104;
+  }
+
+  .car-names {
+    justify-content: space-between;
+    gap: 0 0.5rem;
+  }
+
+  .paint-row {
+    justify-content: space-between;
+    max-width: 24rem;
+    gap: 0;
+  }
+
   /* The city above, the list below. */
   .city-panel {
     top: auto;
@@ -1323,6 +1554,10 @@ canvas.living {
 }
 
 @media (max-height: 480px) {
+  .car-name {
+    font-size: 1.05rem;
+  }
+
   .stretch {
     font-size: 15vh;
   }
@@ -1348,6 +1583,11 @@ canvas.living {
     transition: none;
   }
 
+  .paint *,
+  .paint span::after,
+  .turner,
+  .showroom,
+  .car-name,
   .city *,
   .map-glow,
   .map-open,

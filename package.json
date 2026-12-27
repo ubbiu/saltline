@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "media": "node scripts/extract-media.mjs"
+    "media": "node scripts/extract-media.mjs",
+    "cars": "node scripts/pack-cars.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anybody": "^6.0.0",

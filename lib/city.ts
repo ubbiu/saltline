@@ -137,6 +137,7 @@ export function buildCity() {
   // Blocks everywhere, growing into towers downtown
   const town = stop("downtown");
   const marsh = stop("swamp");
+  const lockup = stop("garage");
   const [cos, sin] = [Math.cos(SLANT), Math.sin(SLANT)];
   for (let i = -26; i <= 26; i++) {
     for (let j = -26; j <= 26; j++) {
@@ -144,6 +145,7 @@ export function buildCity() {
       const [x, z] = [80 + u * cos - v * sin, 80 + u * sin + v * cos];
       const far = Math.hypot(x - town.x, z - town.y);
       if (Math.hypot(x - 85, z - 80) > 165 || Math.hypot(x - marsh.x, z - marsh.y) < 36) continue;
+      if (Math.hypot(x - lockup.x, z - lockup.y) < 11) continue;
       if (!c.isPointInPath(coast, x, z) || within(coast, x, z, 19) || within(river, x, z, 11) || within(road, x, z, 4.4)) continue;
       const tall = 46 * Math.exp(-((far / 15) ** 2)) * rnd(0.5, 1) + 9 * Math.exp(-((far / 36) ** 2)) * rnd(0.4, 1);
       if (tall < 2 && rnd() < 0.2) continue;
@@ -230,6 +232,15 @@ export function buildCity() {
     }
   }
   for (const t of [-9, 9]) for (const y of [11, 15.8]) m.bar(on(t, -2.8, y), on(t, 2.8, y), 0.9, 0.9, y > 12 ? PINK : steel, y > 12 ? 1 : 0);
+
+  // Garage: a long low roof, the door part open and the light on
+  const shed = (a: number, b: number): [number, number] => [lockup.x + a * cos - b * sin, lockup.y + a * sin + b * cos];
+  m.box(...shed(0, 0), 13, 9, 5.4, { turn: SLANT, tint: [0.27, 0.19, 0.36] });
+  m.box(...shed(0, 0), 13.6, 9.6, 0.6, { y: 5.4, turn: SLANT, tint: [0.34, 0.22, 0.42] });
+  m.box(...shed(-1.5, 4.55), 7.6, 0.3, 3.4, { turn: SLANT, tint: LAMP, glow: 1 });
+  m.box(...shed(-1.5, 4.7), 7.6, 0.3, 1.5, { y: 2, turn: SLANT, tint: [0.2, 0.14, 0.28] });
+  m.box(...shed(-1.5, 4.8), 8.6, 0.3, 0.45, { y: 4.1, turn: SLANT, tint: PINK, glow: 1 });
+  m.box(...shed(4.4, 4.6), 0.5, 0.4, 4.6, { turn: SLANT, tint: GLASS, glow: 1 });
 
   // Offshore: the plane you came in over the water on
   const sea = stop("offshore");
