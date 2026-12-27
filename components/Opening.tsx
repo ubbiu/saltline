@@ -6,7 +6,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Chevrons } from "@/components/Chevrons";
 import { FRAME_COUNT, FRAME_RATIO, FrameStore, loadOrder } from "@/lib/frames";
+import { report } from "@/lib/journey";
 import { scroller, travelTo } from "@/lib/scroller";
+import { still } from "@/lib/stills";
 
 const TIPS = [
   "Taxis know every shortcut. They won't tell you which ones.",
@@ -18,12 +20,7 @@ const TIPS = [
 /** Frames needed before start unlocks: every 16th one, plus the last. */
 const FIRST_PASS = Math.ceil(FRAME_COUNT / 16) + 1;
 const REDUCED_FRAME = 50;
-const STRIP_SET = "/stills/strip-960.webp 960w, /stills/strip-1600.webp 1600w, /stills/strip-2560.webp 2560w";
-const COAST_SET = "/stills/coast-960.webp 960w, /stills/coast-1600.webp 1600w, /stills/coast-2560.webp 2560w";
 const REDUCE = "(prefers-reduced-motion: reduce)";
-
-// Phones ask for a smaller still than their pixel ratio would: the crop hides the difference.
-const SIZES = "(max-width: 767px) 90vh, max(100vw, 178vh)";
 
 /** Fades a full-screen layer, and drops it from painting altogether once it can't be seen. */
 function show(el: HTMLElement, opacity: number, covered = false) {
@@ -34,7 +31,10 @@ function show(el: HTMLElement, opacity: number, covered = false) {
 const clamp01 = gsap.utils.clamp(0, 1);
 const lerp = gsap.utils.interpolate;
 
-export function Opening() {
+const coastStill = still("coast");
+const stripStill = still("strip");
+
+export function Opening({ started, onStart }: { started: boolean; onStart: () => void }) {
   const section = useRef<HTMLElement>(null);
   const coast = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -43,7 +43,6 @@ export function Opening() {
 
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
-  const [started, setStarted] = useState(false);
   const [tip, setTip] = useState(0);
 
   // Hold the page at the top until the visitor presses start.
@@ -56,10 +55,10 @@ export function Opening() {
   }, [started]);
 
   const start = useCallback(() => {
-    setStarted(true);
+    onStart();
     // Lets the arrow keys and Page Down scroll the flight straight away.
     section.current?.focus({ preventScroll: true });
-  }, []);
+  }, [onStart]);
 
   useEffect(() => {
     if (started) scroller.lenis?.start();
@@ -161,6 +160,7 @@ export function Opening() {
           scrub: true,
           onUpdate: (self) => {
             p = self.progress;
+            if (p < 1) report(p);
             render();
           },
           onRefresh: (self) => {
@@ -184,17 +184,14 @@ export function Opening() {
       }
       tl.to(".hint", { autoAlpha: 0, duration: 0.03 }, 0.02);
 
-      const line = (el: string, at: number, out: number | null) => {
+      const line = (el: string, at: number, out: number) => {
         tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.05 }, at);
         tl.fromTo(`${el} .stretch`, { "--w": narrow }, { "--w": wide, duration: 0.09 }, at);
-        if (out !== null) {
-          tl.to(`${el} .stretch`, { "--w": narrow, duration: 0.07 }, out);
-          tl.to(el, { opacity: 0, duration: 0.05 }, out + 0.02);
-        }
+        tl.to(`${el} .stretch`, { "--w": narrow, duration: 0.07 }, out);
+        tl.to(el, { opacity: 0, duration: 0.05 }, out + 0.02);
       };
-      line(".line-1", 0.17, 0.37);
-      line(".line-2", 0.47, 0.67);
-      line(".line-3", 0.82, null);
+      line(".line-1", 0.2, 0.42);
+      line(".line-2", 0.56, 0.8);
       tl.set({}, {}, 1);
 
       return () => {
@@ -213,12 +210,12 @@ export function Opening() {
   const skip = (e: React.MouseEvent) => {
     e.preventDefault();
     document.documentElement.classList.remove("is-held");
-    setStarted(true);
-    const target = document.getElementById("marlight")!;
+    onStart();
+    const target = document.getElementById("beachfront")!;
     // Wait for the hold to lift before moving.
     requestAnimationFrame(() => {
-      const y = section.current!.offsetTop + section.current!.offsetHeight - window.innerHeight;
-      travelTo(y, 0);
+      // A little way in, where the title has arrived.
+      travelTo(target.offsetTop + (target.offsetHeight - window.innerHeight) * 0.09, 0);
       target.focus({ preventScroll: true });
     });
   };
@@ -226,7 +223,7 @@ export function Opening() {
   // For anyone who clicks the prompt instead of scrolling: flies to the first headline.
   const flyIn = () => {
     const el = section.current!;
-    travelTo(el.offsetTop + (el.offsetHeight - window.innerHeight) * (scroller.lenis ? 0.29 : 0.5), 4);
+    travelTo(el.offsetTop + (el.offsetHeight - window.innerHeight) * (scroller.lenis ? 0.33 : 0.5), 4);
   };
 
   // While loading, tips turn over with real progress. Afterwards only the visitor changes them.
@@ -234,7 +231,7 @@ export function Opening() {
 
   return (
     <>
-      <a className="skip" href="#marlight" onClick={skip}>
+      <a className="skip" href="#beachfront" onClick={skip}>
         Skip the flight
       </a>
 
@@ -243,9 +240,9 @@ export function Opening() {
           <img
             ref={coast}
             className="plate"
-            src="/stills/coast-1600.webp"
-            srcSet={COAST_SET}
-            sizes={SIZES}
+            src={coastStill.src}
+            srcSet={coastStill.srcSet}
+            sizes={coastStill.sizes}
             alt="Saltline at sunset: a curved beach, a palm-lined road and pale deco towers"
             fetchPriority="high"
           />
@@ -254,9 +251,9 @@ export function Opening() {
             ref={strip}
             className="plate strip"
             // Requested once the first frames are in, so it never delays the start button.
-            src={ready ? "/stills/strip-1600.webp" : undefined}
-            srcSet={ready ? STRIP_SET : undefined}
-            sizes={SIZES}
+            src={ready ? stripStill.src : undefined}
+            srcSet={ready ? stripStill.srcSet : undefined}
+            sizes={stripStill.sizes}
             alt="Marlight Avenue at dusk, neon reflected in the wet road"
             fetchPriority="low"
           />
@@ -270,9 +267,9 @@ export function Opening() {
           <img
             ref={skyline}
             className="skyline"
-            src="/stills/coast-1600.webp"
-            srcSet={COAST_SET}
-            sizes={SIZES}
+            src={coastStill.src}
+            srcSet={coastStill.srcSet}
+            sizes={coastStill.sizes}
             alt=""
           />
           <div className="grain" aria-hidden="true" />
@@ -313,12 +310,6 @@ export function Opening() {
             <div className="line line-2">
               <p className="stretch">One night.</p>
               <p className="sub">The note says to deliver it before sunrise. It doesn&rsquo;t say where.</p>
-            </div>
-            <div className="line line-3" id="marlight" tabIndex={-1}>
-              <h2 className="stretch">Marlight Avenue</h2>
-              <p className="sub">
-                <time>20:30</time> The hotel sign is lit and the road is still wet. Somebody here is expecting you.
-              </p>
             </div>
           </div>
         </div>

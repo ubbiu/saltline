@@ -11,6 +11,9 @@
   --lamp: #ffb84d;
   --salt: #fff3e6;
   --edge: clamp(1.25rem, 4vw, 4rem);
+  --map: 9rem;
+  /* Where text starts once the minimap is on screen. */
+  --clear: calc(var(--edge) + var(--map) + clamp(1.25rem, 3vw, 3rem));
 }
 
 *,
@@ -75,7 +78,7 @@ button {
 
 .flight {
   position: relative;
-  height: 620vh;
+  height: 540vh;
 }
 
 .stage {
@@ -410,6 +413,11 @@ canvas.plate,
   }
 }
 
+.hint,
+.line {
+  left: var(--clear);
+}
+
 .line {
   right: var(--edge);
   opacity: 0;
@@ -429,16 +437,382 @@ canvas.plate,
   text-wrap: pretty;
 }
 
-.sub time {
-  margin-right: 0.35em;
+/* Beachfront */
+
+/* Overlaps the last screen of the flight, and appears once it lines up with it. */
+.beach {
+  position: relative;
+  height: 480vh;
+  margin-top: -100vh;
+  margin-top: -100lvh;
+  pointer-events: none;
+}
+
+.beach .stage[data-on="false"] {
+  opacity: 0;
+}
+
+.beach .stage[data-on="true"] {
+  pointer-events: auto;
+}
+
+.photo-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  aspect-ratio: 85 / 48;
+}
+
+.photo-layer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.living {
+  visibility: hidden;
+}
+
+canvas.living {
+  opacity: 1;
+}
+
+.spots {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+[data-live="true"] .spots {
+  opacity: 1;
+}
+
+[data-live="true"] .spot {
+  pointer-events: auto;
+}
+
+.hut {
+  position: absolute;
+  left: 14.5%;
+  top: 64.5%;
+  width: 4.2%;
+  overflow: visible;
+  fill: #211d2b;
+}
+
+.hut-legs {
+  fill: none;
+  stroke: #211d2b;
+  stroke-width: 4;
+}
+
+.hut-lamp {
+  fill: var(--lamp);
+  filter: drop-shadow(0 0 8px var(--lamp));
+}
+
+.spot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  /* The ring's centre marks the spot; the name hangs off to the right. */
+  translate: -1.5rem -50%;
+  color: var(--salt);
+  transition: scale 0.15s;
+}
+
+.spot:active {
+  scale: 0.94;
+}
+
+.spot-ring {
+  position: relative;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border: 4px solid var(--glass);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--salt) 0 16%, rgb(20 22 31 / 0.55) 20%);
+  box-shadow:
+    0 0 1.3em rgb(79 224 192 / 0.8),
+    inset 0 0 0.6em rgb(79 224 192 / 0.6);
+}
+
+/* Rings spread out from anything not yet looked at. */
+.spot-ring::before,
+.spot-ring::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 3px solid var(--glass);
+  border-radius: 50%;
+  animation: ping 2.2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+
+.spot-ring::after {
+  animation-delay: 1.1s;
+}
+
+@keyframes ping {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    scale: 2.1;
+    opacity: 0;
+  }
+}
+
+.spot-name {
+  margin-left: 0.5rem;
+  padding: 0.55em 0.9em;
+  border-radius: 99px;
+  background: rgb(20 22 31 / 0.86);
+  font-family: var(--font-display), sans-serif;
+  font-stretch: 112%;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.spot:is(:hover, :focus-visible, [aria-expanded="true"]) .spot-name {
+  background: var(--glass);
+  color: var(--asphalt);
+}
+
+.spot:focus-visible {
+  border-radius: 99px;
+}
+
+.spot[data-found="true"] .spot-ring {
+  border-color: var(--lamp);
+  box-shadow: 0 0 0.9em rgb(255 184 77 / 0.55);
+}
+
+.spot[data-found="true"] .spot-ring::before,
+.spot[data-found="true"] .spot-ring::after {
+  display: none;
+}
+
+.unseen {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Runs along the foot of the picture like a film subtitle. */
+.caption {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  bottom: calc(100lvh - 100svh);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
+  min-height: 11.5rem;
+  padding: 1.5rem var(--edge) calc(1.5rem + env(safe-area-inset-bottom)) var(--clear);
+  background: rgb(20 22 31 / 0.96);
+  transform: translateY(110%);
+  visibility: hidden;
+  transition:
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.45s;
+}
+
+.caption[data-open="true"] {
+  transform: none;
+  visibility: visible;
+  /* Visible at once, so focus can move into it straight away. */
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.caption h3 {
+  font-family: var(--font-display), sans-serif;
+  font-stretch: 130%;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--lamp);
+  text-transform: uppercase;
+}
+
+.caption div > p {
+  max-width: 40rem;
+  margin-top: 0.5rem;
+  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+  text-wrap: pretty;
+}
+
+.caption-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1.75rem;
+}
+
+.caption .all-found {
+  margin: 0;
   color: var(--lamp);
   font-weight: 700;
+}
+
+/* Minimap and clock */
+
+.hud {
+  position: fixed;
+  z-index: 5;
+  left: var(--edge);
+  bottom: calc(env(safe-area-inset-bottom) + 1.25rem);
+  width: var(--map);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s 0.4s,
+    visibility 0.6s;
+}
+
+[data-started="true"] .hud {
+  opacity: 1;
+  visibility: visible;
+}
+
+.minimap {
+  display: block;
+  width: var(--map);
+}
+
+.map-sea {
+  fill: #1d3b46;
+}
+
+.map-land {
+  fill: #2b2733;
+  stroke: #ffe3c4;
+  stroke-width: 1.4;
+}
+
+.map-river,
+.map-marsh,
+.map-street,
+.map-route,
+.map-rim {
+  fill: none;
+}
+
+.map-river {
+  stroke: #1d3b46;
+  stroke-width: 7;
+}
+
+.map-marsh {
+  stroke: #57806f;
+  stroke-width: 2.5;
+}
+
+.map-street {
+  stroke: #4b4558;
+  stroke-width: 2.5;
+}
+
+.map-route {
+  stroke: var(--coral);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3.5;
+}
+
+.map-stop {
+  fill: var(--salt);
+}
+
+.map-stop[data-here="true"] {
+  fill: var(--lamp);
+}
+
+.map-you {
+  fill: var(--lamp);
+  stroke: var(--asphalt);
+  stroke-width: 1.2;
+}
+
+.map-ping {
+  fill: none;
+  stroke: var(--lamp);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ping 2.4s ease-out infinite;
+}
+
+.map-rim {
+  stroke: var(--salt);
+  stroke-width: 2;
+}
+
+.hud-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  text-shadow: 0 1px 6px var(--asphalt);
+}
+
+.hud-clock {
+  color: var(--lamp);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Little room along the bottom: the map moves to the top corner. */
+@media (max-aspect-ratio: 4/5), (max-height: 480px) {
+  :root {
+    --map: 5.75rem;
+    --clear: var(--edge);
+  }
+
+  .hud {
+    top: calc(env(safe-area-inset-top) + 1rem);
+    bottom: auto;
+    display: flex;
+    gap: 0.75rem;
+    width: auto;
+  }
+
+  .hud-text {
+    flex-direction: column;
+    justify-content: flex-start;
+    margin-top: 0.25rem;
+  }
+
+  [data-started="true"] .hud[data-early="true"] {
+    opacity: 0;
+    transition-delay: 0s;
+  }
 }
 
 @media (max-aspect-ratio: 4/5) {
   /* The stacked title is narrower, and the towers would hide whole letters. */
   .skyline {
     display: none;
+  }
+
+  .caption {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .caption-actions {
+    justify-content: space-between;
   }
 
   .wordmark {
@@ -454,6 +828,10 @@ canvas.plate,
 
   .stretch {
     font-size: 11.4vw;
+  }
+
+  .beach .stretch {
+    font-size: 8.8vw;
   }
 }
 
@@ -472,6 +850,18 @@ canvas.plate,
     animation: none;
   }
 
+  .beach {
+    height: 360vh;
+  }
+
+  .caption,
+  .spots {
+    transition: none;
+  }
+
+  .map-ping,
+  .spot-ring::before,
+  .spot-ring::after,
   .neon,
   .neon *,
   .neon::before,

@@ -8,7 +8,7 @@
 | `public/media/strip.png` | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
 | `public/media/intro.mp4` | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
 | `public/flight/*`, `public/stills/*` | Made from the three files above by `npm run media` | Same as the source files |
-| `app/icon.svg` | Drawn for this project | Original work |
+| `app/icon.svg`, the minimap, the lifeguard hut and the button art | Drawn in code for this project | Original work |
 
 ## Fonts
 

@@ -1,9 +1,5 @@
-import { Opening } from "@/components/Opening";
+import { Experience } from "@/components/Experience";
 
 export default function Page() {
-  return (
-    <main>
-      <Opening />
-    </main>
-  );
+  return <Experience />;
 }
