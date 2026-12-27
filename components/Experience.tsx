@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Beachfront } from "@/components/Beachfront";
 import { Bridge } from "@/components/Bridge";
+import { Downtown } from "@/components/Downtown";
 import { Hud } from "@/components/Hud";
 import { Opening } from "@/components/Opening";
 import { Swamp } from "@/components/Swamp";
@@ -22,6 +23,7 @@ export function Experience() {
         <Beachfront started={started} />
         <Swamp started={started} />
         <Bridge started={started} />
+        <Downtown started={started} />
       </main>
       <Hud />
     </>

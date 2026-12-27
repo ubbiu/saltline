@@ -47,6 +47,7 @@ export function Bridge({ started }: { started: boolean }) {
       pan={PAN}
       started={started}
       blend
+      tail
       drawStill
       createScene={createBridgeScene}
       backdrop={<div className="drawn-sky" />}

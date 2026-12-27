@@ -1,4 +1,4 @@
-import { KIT, dice, pause, skyPhoto } from "@/lib/paint";
+import { KIT, NIGHT, dice, pause, sheet, skyPhoto } from "@/lib/paint";
 import { createScene } from "@/lib/shader";
 
 /**
@@ -22,8 +22,9 @@ export function onBridge(x: number, y: number, z: number) {
 }
 
 const FRAGMENT = `
-uniform sampler2D coast, city, people;
+uniform sampler2D city, people;
 ${KIT}
+${NIGHT}
 const float HORIZON = ${HORIZON.toFixed(2)};
 const float EYE = ${EYE.toFixed(1)};
 const float LENS = ${LENS.toFixed(1)};
@@ -40,24 +41,8 @@ float drive() {
   /* Already moving as the fog clears, and moving on as it closes */
   return -36. * a * a + 5. * max(0., push - .2) + fog * (push < .5 ? -55. : 40.);
 }
-/* Soft edge one pixel wide: positive d is inside */
-float edge(float d, float e) { return smoothstep(-.6 * e, .6 * e, d); }
-/* A lit tube or a cable: stays visible, but fainter, once thinner than a pixel */
-float wire(float d, float w, float e) { float t = max(w, e * .7); return edge(t - d, e) * w / t; }
-
 vec3 sky(vec2 v) {
-  float up = clamp(v.y / HORIZON, 0., 1.);
-  vec3 c = mix(vec3(.19, .21, .40), vec3(.030, .048, .125), smoothstep(0., .8, up));
-  vec3 photo = texture2D(coast, vec2(.05 + (v.x / WIDE + .5) * .825, .928 - up * .872)).rgb;
-  c = mix(c, photo * vec3(.17, .21, .38), .62);
-  c += (dot(photo, vec3(.3, .5, .2)) - .62) * vec3(.10, .10, .16);
-
-  float star = scatter(floor(v * 210.) + 400.);
-  c += SALT * step(.9975, star) * up * (.35 + .35 * sin(time * 1.3 + star * 900.));
-
-  float d = length(v - vec2(-.19, .385));
-  c += vec3(.80, .86, 1.) * (.24 * exp(-d * 3.8) + .34 * exp(-d * 16.));
-  c = mix(c, vec3(1.12, 1.03, .92) - .26 * drift((v - vec2(-.19, .385)) * 40. + 2.), smoothstep(.052, .049, d));
+  vec3 c = nightSky(v, HORIZON, vec2(-.19, .385));
 
   /* Downtown, still awake */
   c += mix(CORAL, PINK, .55) * .52 * exp(-v.x * v.x * 3.2 - max(v.y, 0.) * 6.5);
@@ -209,18 +194,6 @@ void main() {
   gl_FragColor = vec4(fogged(c), 1.);
 }`;
 
-const sheet = (w: number, h: number) => {
-  const el = document.createElement("canvas");
-  el.width = w;
-  el.height = h;
-  const c = el.getContext("2d", { willReadFrequently: true })!;
-  c.fillRect(0, 0, w, h);
-  c.globalCompositeOperation = "lighter";
-  c.lineCap = "round";
-  c.lineJoin = "round";
-  return { el, c };
-};
-
 /** Red: buildings, green: windows, blue: neon. */
 async function paintCity() {
   const W = 1536;
@@ -306,11 +279,13 @@ function paintPeople() {
   return el;
 }
 
-export async function createBridgeScene(canvas: HTMLCanvasElement) {
+async function paint() {
   const coast = await skyPhoto();
   const city = await paintCity();
   await pause();
   const people = paintPeople();
   await pause();
-  return createScene(canvas, FRAGMENT, { coast, city, people }, 1.05e6);
+  return { coast, city, people };
 }
+
+export const createBridgeScene = (canvas: HTMLCanvasElement) => createScene(canvas, FRAGMENT, paint(), 1.05e6);

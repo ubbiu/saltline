@@ -923,7 +923,7 @@ canvas.living {
     font-size: 11.4vw;
   }
 
-  #beachfront .stretch {
+  :is(#beachfront, #downtown) .stretch {
     font-size: 8.8vw;
   }
 }

@@ -51,7 +51,8 @@ vec3 fogged(vec3 c) {
 export async function createScene(
   canvas: HTMLCanvasElement,
   fragment: string,
-  textures: Record<string, TexImageSource>,
+  /** May still be being painted: the shader is prepared meanwhile */
+  painting: Record<string, TexImageSource> | Promise<Record<string, TexImageSource>>,
   maxPixels: number,
 ): Promise<Scene | null> {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
@@ -75,6 +76,8 @@ export async function createScene(
     if (!gl.isContextLost()) console.error("Scene:", ...shaders.map((s) => gl.getShaderInfoLog(s)));
     return null;
   }
+  const textures = await painting;
+  if (gl.isContextLost()) return null;
   gl.useProgram(program);
 
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());

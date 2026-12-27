@@ -43,7 +43,7 @@ vec3 above(vec2 uv) {
   c += CORAL * mix(.38, .62, dusk) * exp(-dot(city, city) * 8.);
 
   float star = scatter(floor(uv * vec2(WIDE, 1.) * 210.));
-  c += SALT * late() * step(.9975, star) * up * (.35 + .35 * sin(time * 1.3 + star * 900.));
+  c += SALT * late() * step(.9975, star) * smoothstep(.5, .12, length(fract(uv * vec2(WIDE, 1.) * 210.) - .5)) * 1.3 * up * (.35 + .35 * sin(time * 1.3 + star * 900.));
 
   vec2 moon = (uv - vec2(.535, .33 - .08 * push)) * vec2(WIDE, 1.);
   float d = length(moon);
@@ -292,9 +292,11 @@ async function paintShapes() {
   return el;
 }
 
-export async function createSwampScene(canvas: HTMLCanvasElement) {
+async function paint() {
   const coast = await skyPhoto();
   const shapes = await paintShapes();
   await pause();
-  return createScene(canvas, FRAGMENT, { shapes, coast }, 1.3e6);
+  return { shapes, coast };
 }
+
+export const createSwampScene = (canvas: HTMLCanvasElement) => createScene(canvas, FRAGMENT, paint(), 1.3e6);

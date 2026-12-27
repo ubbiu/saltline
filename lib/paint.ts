@@ -1,7 +1,12 @@
 import { still } from "@/lib/stills";
 
-/** Lets the page draw a frame, so painting never holds up a scroll. */
-export const pause = () => new Promise((next) => setTimeout(next, 16));
+let since = 0;
+/** Lets the page draw a frame once painting has taken a while, so it never holds up a scroll. */
+export async function pause() {
+  if (performance.now() - since < 7) return;
+  await new Promise((next) => setTimeout(next));
+  since = performance.now();
+}
 
 /** The clear strip of sky in the coast photograph, decoded off the main thread. Every drawn district sits under it. */
 export async function skyPhoto() {
@@ -41,3 +46,41 @@ float noise(vec2 p) {
 }
 float drift(vec2 p) { return noise(p) * .55 + noise(p * 2.1 + 7.) * .3 + noise(p * 4.3 + 3.) * .15; }
 `;
+
+/** The moonlit sky the bridge and downtown share. `v` is measured up from the horizon, in picture heights. */
+export const NIGHT = `
+uniform sampler2D coast;
+/* Soft edge one pixel wide: positive d is inside */
+float edge(float d, float e) { return smoothstep(-.6 * e, .6 * e, d); }
+/* A lit tube or a cable: stays visible, but fainter, once thinner than a pixel */
+float wire(float d, float w, float e) { float t = max(w, e * .7); return edge(t - d, e) * w / t; }
+
+vec3 nightSky(vec2 v, float horizon, vec2 moon) {
+  float up = clamp(v.y / horizon, 0., 1.);
+  vec3 c = mix(vec3(.19, .21, .40), vec3(.030, .048, .125), smoothstep(0., .8, up));
+  vec3 photo = texture2D(coast, vec2(.05 + (v.x / WIDE + .5) * .825, .928 - up * .872)).rgb;
+  c = mix(c, photo * vec3(.17, .21, .38), .62);
+  c += (dot(photo, vec3(.3, .5, .2)) - .62) * vec3(.10, .10, .16);
+
+  float star = scatter(floor(v * 210.) + 400.);
+  c += SALT * step(.9975, star) * smoothstep(.5, .12, length(fract(v * 210.) - .5)) * 1.3 * up * (.35 + .35 * sin(time * 1.3 + star * 900.));
+
+  float d = length(v - moon);
+  c += vec3(.80, .86, 1.) * (.24 * exp(-d * 3.8) + .34 * exp(-d * 16.));
+  c = mix(c, vec3(1.12, 1.03, .92) - .26 * drift((v - moon) * 40. + 2.), smoothstep(.052, .049, d));
+  return c;
+}
+`;
+
+/** A black canvas where each colour channel is a separate mask for a shader. */
+export function sheet(w: number, h: number) {
+  const el = document.createElement("canvas");
+  el.width = w;
+  el.height = h;
+  const c = el.getContext("2d", { willReadFrequently: true })!;
+  c.fillRect(0, 0, w, h);
+  c.globalCompositeOperation = "lighter";
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  return { el, c };
+}
