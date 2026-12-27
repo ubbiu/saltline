@@ -7,15 +7,9 @@ import Lenis from "lenis";
 import { Chevrons } from "@/components/Chevrons";
 import { FRAME_COUNT, FRAME_RATIO, FrameStore, loadOrder } from "@/lib/frames";
 import { report } from "@/lib/journey";
-import { scroller, travelTo } from "@/lib/scroller";
+import { landings, scroller, travelTo } from "@/lib/scroller";
 import { still } from "@/lib/stills";
-
-const TIPS = [
-  "Taxis know every shortcut. They won't tell you which ones.",
-  "The low road floods at midnight. Cross before the tide does.",
-  "If the radio cuts out, you're close to the swamp.",
-  "Neon means open. Flickering neon means open to negotiation.",
-];
+import { TIPS } from "@/lib/tips";
 
 /** Frames needed before start unlocks: every 16th one, plus the last. */
 const FIRST_PASS = Math.ceil(FRAME_COUNT / 16) + 1;
@@ -63,6 +57,11 @@ export function Opening({ started, onStart }: { started: boolean; onStart: () =>
   useEffect(() => {
     if (started) scroller.lenis?.start();
   }, [started]);
+
+  useEffect(() => {
+    landings.set("offshore", { at: () => 0, ready: () => true });
+    return () => void landings.delete("offshore");
+  }, []);
 
   // Like a console title screen: Enter works wherever focus is, unless it is on a control.
   useEffect(() => {
@@ -235,7 +234,7 @@ export function Opening({ started, onStart }: { started: boolean; onStart: () =>
         Skip the flight
       </a>
 
-      <section ref={section} className="flight" aria-label="Flight over Saltline" tabIndex={-1} data-started={started}>
+      <section ref={section} id="offshore" className="flight" aria-label="Flight over Saltline" tabIndex={-1} data-started={started}>
         <div className="stage">
           <img
             ref={coast}

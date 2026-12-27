@@ -25,7 +25,7 @@ export function Experience() {
         <Bridge started={started} />
         <Downtown started={started} />
       </main>
-      <Hud />
+      <Hud started={started} />
     </>
   );
 }

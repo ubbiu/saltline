@@ -769,6 +769,62 @@ canvas.living {
   visibility: visible;
 }
 
+.map-open {
+  position: relative;
+  display: block;
+  width: var(--map);
+  pointer-events: auto;
+  transition: scale 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.map-open:focus-visible {
+  scale: 1.06;
+}
+
+/* Touch screens keep hover styles on after a tap. */
+@media (hover: hover) {
+  .map-open:hover {
+    scale: 1.06;
+  }
+
+  .map-open:hover .map-sign {
+    background: var(--glass);
+    color: var(--asphalt);
+  }
+}
+
+.map-open:active {
+  scale: 0.96;
+}
+
+/* A small lit sign across the foot of the map, so it reads as something to press. */
+.map-sign {
+  position: absolute;
+  left: 50%;
+  bottom: -0.55rem;
+  translate: -50% 0;
+  padding: 0.5em 0.95em;
+  border: 2px solid var(--glass);
+  border-radius: 99px;
+  background: var(--asphalt);
+  box-shadow: 0 0 0.9em rgb(79 224 192 / 0.55);
+  font-family: var(--font-display), sans-serif;
+  font-stretch: 118%;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.map-open:focus-visible .map-sign {
+  background: var(--glass);
+  color: var(--asphalt);
+}
+
 .minimap {
   display: block;
   width: var(--map);
@@ -836,6 +892,14 @@ canvas.living {
   animation: ping 2.4s ease-out infinite;
 }
 
+.map-glow {
+  fill: none;
+  stroke: var(--glass);
+  stroke-width: 7;
+  animation: breathe 1.4s ease-in-out infinite alternate;
+  opacity: 0.75;
+}
+
 .map-rim {
   stroke: var(--salt);
   stroke-width: 2;
@@ -845,7 +909,7 @@ canvas.living {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-top: 0.35rem;
+  margin-top: 0.95rem;
   font-size: 0.95rem;
   line-height: 1.2;
   text-shadow: 0 1px 6px var(--asphalt);
@@ -855,6 +919,299 @@ canvas.living {
   color: var(--lamp);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+/* City map */
+
+.city {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #171429;
+  color: var(--salt);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.city::backdrop {
+  background: none;
+}
+
+.city:is([data-phase="open"], [data-phase="travelling"]) {
+  opacity: 1;
+}
+
+.city[data-phase="arriving"] {
+  transition-duration: 0.6s;
+}
+
+.city-view,
+.city-labels,
+.city-fog {
+  position: absolute;
+  inset: 0;
+}
+
+.city-view {
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.city-view[data-ready="true"] {
+  opacity: 1;
+}
+
+.city > .grain {
+  pointer-events: none;
+}
+
+.city-view canvas {
+  touch-action: none;
+}
+
+.city-labels {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.city-label {
+  position: absolute;
+  top: -1.25rem;
+  left: -1.25rem;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+/* By the right edge, the name goes on the other side. */
+.city-label[data-flip="true"] {
+  flex-direction: row-reverse;
+  translate: calc(2.5rem - 100%) 0;
+}
+
+.city-label[data-flip="true"] .spot-name {
+  margin: 0 0.5rem 0 0;
+}
+
+.city-label .spot-ring {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+/* The spreading rings must not catch the pointer as they pass under it. */
+.city-label .spot-ring::before,
+.city-label .spot-ring::after {
+  pointer-events: none;
+}
+
+.city-label[data-here="true"] .spot-ring {
+  border-color: var(--lamp);
+  box-shadow: 0 0 1.1em rgb(255 184 77 / 0.75);
+}
+
+.city-label[data-here="true"] .spot-ring::before,
+.city-label[data-here="true"] .spot-ring::after {
+  display: none;
+}
+
+.city-label[data-lit="true"] {
+  z-index: 1;
+}
+
+.city-label[data-lit="true"] .spot-name {
+  background: var(--glass);
+  color: var(--asphalt);
+}
+
+.city-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(36rem, 44vw);
+  padding: 1.5rem 0 1.5rem var(--edge);
+  background: linear-gradient(to right, rgb(20 22 31 / 0.8), transparent);
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.city-panel button {
+  pointer-events: auto;
+}
+
+[data-phase="travelling"] .city-panel,
+[data-phase="travelling"] .city-labels {
+  opacity: 0;
+}
+
+.city-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: clamp(0.25rem, 2.5vh, 1.5rem);
+}
+
+.city-panel header > * {
+  white-space: nowrap;
+}
+
+.city-panel h2 {
+  font-family: var(--font-display), sans-serif;
+  font-stretch: 125%;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--lamp);
+  text-transform: uppercase;
+}
+
+@media (max-width: 360px) {
+  .city-panel h2 {
+    font-size: 1.1rem;
+  }
+}
+
+.city-panel ol {
+  padding: 0;
+  list-style: none;
+}
+
+/* The road from stop to stop, as on the minimap. */
+.city-panel li {
+  position: relative;
+  padding-left: 2.1rem;
+}
+
+.city-panel li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.42rem;
+  height: 100%;
+  border-left: 3px dashed var(--coral);
+}
+
+.city-panel li:last-child::before {
+  display: none;
+}
+
+.city-panel li::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.42rem);
+  left: 0.1rem;
+  width: 0.84rem;
+  height: 0.84rem;
+  background: var(--salt);
+  box-shadow: 0 0 0 4px var(--asphalt);
+  rotate: 45deg;
+  transition: background-color 0.2s;
+}
+
+.city-panel li:has([aria-current])::after {
+  background: var(--lamp);
+}
+
+.city-panel li:has([data-lit="true"])::after {
+  background: var(--glass);
+}
+
+.city-stop {
+  --w: 88;
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: clamp(0.3rem, 1.1vh, 0.75rem) 0;
+  text-align: left;
+  transition: --w 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.city-stop[data-lit="true"] {
+  --w: 128;
+}
+
+.city-stop:active {
+  scale: 0.98;
+}
+
+.city-time {
+  flex: none;
+  color: var(--lamp);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.city-name {
+  font-family: var(--font-display), sans-serif;
+  font-stretch: calc(var(--w) * 1%);
+  font-size: clamp(1.7rem, min(3.1vw, 6.2vh), 3.2rem);
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 0 0 0.6em var(--asphalt);
+  transition: color 0.2s;
+}
+
+.city-stop[data-lit="true"] .city-name {
+  color: var(--glass);
+}
+
+.city-here {
+  flex: none;
+  color: var(--lamp);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.city-stop .chevrons {
+  align-self: center;
+  flex: none;
+  color: var(--glass);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.city-stop[data-lit="true"] .chevrons {
+  opacity: 1;
+}
+
+/* The colours of the fog the districts change over in. */
+.city-fog {
+  display: grid;
+  place-items: center;
+  padding: var(--edge);
+  background:
+    radial-gradient(ellipse 34% 42% at 68% 45%, rgb(255 66 122 / 0.18), rgb(255 66 122 / 0.08) 45%, transparent),
+    radial-gradient(ellipse 36% 34% at 28% 58%, rgb(79 224 192 / 0.09), rgb(79 224 192 / 0.04) 45%, transparent),
+    linear-gradient(#2d2f52, #313154, #3c3556, #503e5b, #6b4a62, #845468, #8f596b, #845468, #6b4a62, #503e5b, #3c3556);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.city:is([data-phase="travelling"], [data-phase="arriving"]) .city-fog {
+  opacity: 1;
+  transition: opacity 0.6s 0.15s ease-in;
+}
+
+/* Only read if the next place takes a moment. */
+.city-fog p {
+  max-width: 34rem;
+  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+  text-align: center;
+  text-wrap: balance;
+  animation: arrive 0.4s 2.2s backwards;
 }
 
 /* Little room along the bottom: the map moves to the top corner. */
@@ -872,6 +1229,24 @@ canvas.living {
     width: auto;
   }
 
+  .map-sign {
+    font-size: 0.7rem;
+  }
+
+  .city-stop {
+    gap: 0.65rem;
+  }
+
+  .city-stop .chevrons,
+  .city-you {
+    display: none;
+  }
+
+  /* No room for names on the model: the list has them. */
+  .city-label .spot-name {
+    display: none;
+  }
+
   .hud-text {
     flex-direction: column;
     justify-content: flex-start;
@@ -880,11 +1255,30 @@ canvas.living {
 
   [data-started="true"] .hud[data-early="true"] {
     opacity: 0;
+    visibility: hidden;
     transition-delay: 0s;
   }
 }
 
 @media (max-aspect-ratio: 4/5) {
+  /* The city above, the list below. */
+  .city-panel {
+    top: auto;
+    width: auto;
+    right: 0;
+    padding: 2rem var(--edge) calc(1rem + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--asphalt) 82%, transparent);
+  }
+
+  .city-name {
+    font-size: clamp(1.3rem, min(6.4vw, 3.8vh), 2.4rem);
+  }
+
+
+  .city-stop[data-lit="true"] {
+    --w: 104;
+  }
+
   /* The stacked title is narrower, and the towers would hide whole letters. */
   .skyline {
     display: none;
@@ -954,6 +1348,10 @@ canvas.living {
     transition: none;
   }
 
+  .city *,
+  .map-glow,
+  .map-open,
+  .map-sign,
   .boat,
   .map-ping,
   .spot-ring::before,

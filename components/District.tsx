@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Chevrons } from "@/components/Chevrons";
 import { placeAt, report } from "@/lib/journey";
-import { scroller, travelTo } from "@/lib/scroller";
+import { landings, scroller, travelTo } from "@/lib/scroller";
 import type { Scene } from "@/lib/shader";
 
 export type Spot = {
@@ -229,6 +229,7 @@ export function District({
       let gone = false;
       let still = 0;
       const tick = (time: number) => {
+        if (scroller.covered) return;
         const y = window.scrollY;
         const { start, end } = range.current;
         // Built in a quiet moment, or at the latest shortly before it is needed. One at a time.
@@ -263,6 +264,17 @@ export function District({
 
     return () => mm.revert();
   }, [started, stop, spots, pan, fy, blend, tail, drawStill, createScene]);
+
+  // A little way in, where the title has arrived.
+  useEffect(() => {
+    landings.set(id, {
+      at: () => range.current.start + (range.current.end - range.current.start) * 0.1,
+      ready: () =>
+        canvas.current!.style.visibility === "visible" ||
+        (!drawStill && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
+    });
+    return () => void landings.delete(id);
+  }, [id, drawStill]);
 
   /** Brings a spot into view. Only needed where the picture is wider than the screen. */
   const reveal = (i: number, always = false) => {

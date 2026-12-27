@@ -1,13 +1,28 @@
+/** Shoreline and river, as drawn on the minimap and modelled in the 3D map. */
+export const COAST =
+  "M-60-80H260V260H96c-16-22-30-44-34-68-3-20 10-34 6-52-3-14-20-18-30-34C24 84 14 60 18 36 21 14 0-10-60-14z";
+export const RIVER = "M70-80C66-40 86-20 78 12C72 38 98 52 92 78C88 100 84 122 62 146";
+
+export type Stop = {
+  id: string;
+  name: string;
+  time: string;
+  x: number;
+  y: number;
+  /** How far above the ground its label floats on the 3D map */
+  height: number;
+};
+
 /** The night's route. Each stop is a point on the map with the time you reach it. */
-export const STOPS = [
-  { name: "Offshore", time: "19:42", x: 22, y: 118 },
-  { name: "Beachfront", time: "20:30", x: 70, y: 104 },
-  { name: "Swamp", time: "22:10", x: 40, y: 44 },
-  { name: "Bridge", time: "00:30", x: 96, y: 34 },
-  { name: "Downtown", time: "02:45", x: 122, y: 78 },
-  { name: "Garage", time: "04:10", x: 100, y: 122 },
-  { name: "Sunrise", time: "06:02", x: 60, y: 140 },
-] as const;
+export const STOPS: Stop[] = [
+  { id: "offshore", name: "Offshore", time: "19:42", x: 16, y: 122, height: 13 },
+  { id: "beachfront", name: "Beachfront", time: "20:30", x: 48, y: 104, height: 19 },
+  { id: "swamp", name: "Swamp", time: "22:10", x: 40, y: 44, height: 10 },
+  { id: "bridge", name: "Bridge", time: "00:30", x: 82, y: 38, height: 20 },
+  { id: "downtown", name: "Downtown", time: "02:45", x: 122, y: 78, height: 28 },
+  { id: "garage", name: "Garage", time: "04:10", x: 100, y: 122, height: 12 },
+  { id: "sunrise", name: "Sunrise", time: "06:02", x: 60, y: 140, height: 12 },
+];
 
 const minutes = (t: string) => {
   const [h, m] = t.split(":").map(Number);
@@ -45,6 +60,8 @@ export function report(position: number) {
   current = placeAt(position);
   listeners.forEach((l) => l(current));
 }
+
+export const whereNow = () => current;
 
 export function follow(listener: Listener) {
   listeners.add(listener);
