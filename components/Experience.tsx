@@ -7,6 +7,7 @@ import { Downtown } from "@/components/Downtown";
 import { Garage } from "@/components/Garage";
 import { Hud } from "@/components/Hud";
 import { Opening } from "@/components/Opening";
+import { Radio } from "@/components/Radio";
 import { Swamp } from "@/components/Swamp";
 
 export function Experience() {
@@ -28,6 +29,7 @@ export function Experience() {
         <Garage started={started} />
       </main>
       <Hud started={started} />
+      <Radio started={started} />
     </>
   );
 }

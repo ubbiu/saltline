@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "media": "node scripts/extract-media.mjs",
-    "cars": "node scripts/pack-cars.mjs"
+    "cars": "node scripts/pack-cars.mjs",
+    "radio": "node scripts/pack-radio.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anybody": "^6.0.0",

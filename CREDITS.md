@@ -31,7 +31,9 @@
 | File | Source | Licence |
 | --- | --- | --- |
 | `assets/cars/sedan-sports.glb`, `suv-luxury.glb`, `race-future.glb`, packed into `public/cars/cars.bin` by `npm run cars` | [Car Kit 3.1](https://kenney.nl/assets/car-kit) by Kenney (kenney.nl) | CC0 1.0, see `assets/cars/License.txt` |
+| Radio station Afterglow: `assets/radio/synthwavehouse.ogg`, packed into `public/radio/afterglow.mp3` by `npm run radio` | [Synthwave House Loop](https://opengameart.org/content/synthwave-house-loop) by Fupi | CC0 1.0, checked on the track's page 28 December 2026 |
+| Radio station Slack Water: `assets/radio/LofiLoop.ogg`, packed into `public/radio/slack-water.mp3` by `npm run radio` | [Lofi Hip Hop Loop](https://opengameart.org/content/lofi-hip-hop-loop) by omfgdude (OMF-Games) | CC0 1.0, checked on the track's page 28 December 2026 |
 
-The cars keep Kenney's shapes. Their paint, names and lighting were made for this project. The radio tracks will be added here when that section is built.
+The cars keep Kenney's shapes. Their paint, names and lighting were made for this project. The two tracks are only evened out in volume and made smaller. The station names are original, and the static between stations is made in code.
 
 Saltline, its districts and its story are original and are not connected to any game franchise.
