@@ -437,33 +437,49 @@ canvas.plate,
   text-wrap: pretty;
 }
 
-/* Beachfront */
+/* Districts */
 
-/* Overlaps the last screen of the flight, and appears once it lines up with it. */
-.beach {
+/* Overlaps the last screen of whatever came before, and appears once it lines up with it. */
+.district {
+  --run: 380;
+  --extra: 0;
   position: relative;
-  height: 480vh;
+  height: calc((var(--run) + 100 + var(--extra)) * 1vh);
   margin-top: -100vh;
   margin-top: -100lvh;
   pointer-events: none;
 }
 
-.beach .stage[data-on="false"] {
+.district:is([data-tail="true"], [data-blend="true"]) {
+  --extra: 100;
+}
+
+.district[data-tail="true"][data-blend="true"] {
+  --extra: 200;
+}
+
+/* The one before stays put for an extra screen while this one fades in over it. */
+.district[data-blend="true"] {
+  margin-top: -200vh;
+  margin-top: -200lvh;
+}
+
+.district .stage {
   opacity: 0;
 }
 
-.beach .stage[data-on="true"] {
+.district .stage[data-on="true"] {
   pointer-events: auto;
 }
 
-.photo-layer {
+.picture {
   position: absolute;
   top: 0;
   left: 0;
   aspect-ratio: 85 / 48;
 }
 
-.photo-layer img {
+.picture img {
   display: block;
   width: 100%;
   height: 100%;
@@ -479,11 +495,17 @@ canvas.living {
 
 .spots {
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.5s;
 }
 
-[data-live="true"] .spots {
+.spot,
+.hut {
+  opacity: 0;
+  transition:
+    opacity 0.5s,
+    scale 0.15s;
+}
+
+[data-live="true"] :is(.spot, .hut) {
   opacity: 1;
 }
 
@@ -511,6 +533,49 @@ canvas.living {
   filter: drop-shadow(0 0 8px var(--lamp));
 }
 
+/* Shown only if the live swamp can't be drawn. */
+.swamp-sky {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#050c16, #21454a 57%, #12282b 58%, #060f12);
+}
+
+.boat {
+  position: absolute;
+  left: 27%;
+  top: 56.5%;
+  width: 13.5%;
+  overflow: visible;
+  fill: #040b0e;
+  animation: bob 5s ease-in-out infinite alternate;
+}
+
+.boat-cage {
+  fill: none;
+  stroke: #040b0e;
+  stroke-width: 2.5;
+}
+
+.boat-mirror {
+  opacity: 0.45;
+}
+
+.boat-lamp {
+  fill: var(--lamp);
+  filter: drop-shadow(0 0 7px var(--lamp));
+}
+
+@keyframes bob {
+  from {
+    translate: 0 -2%;
+    rotate: -0.6deg;
+  }
+  to {
+    translate: 0 1%;
+    rotate: 0.7deg;
+  }
+}
+
 .spot {
   position: absolute;
   display: flex;
@@ -519,7 +584,6 @@ canvas.living {
   /* The ring's centre marks the spot; the name hangs off to the right. */
   translate: -1.5rem -50%;
   color: var(--salt);
-  transition: scale 0.15s;
 }
 
 .spot:active {
@@ -815,6 +879,15 @@ canvas.living {
     justify-content: space-between;
   }
 
+  .caption .neon {
+    padding-inline: 1.3em;
+    font-size: min(1rem, 4.2vw);
+  }
+
+  .caption-actions {
+    gap: 1.25rem;
+  }
+
   .wordmark {
     top: calc(env(safe-area-inset-top) + 5vw);
     flex-direction: column;
@@ -830,7 +903,7 @@ canvas.living {
     font-size: 11.4vw;
   }
 
-  .beach .stretch {
+  #beachfront .stretch {
     font-size: 8.8vw;
   }
 }
@@ -850,15 +923,18 @@ canvas.living {
     animation: none;
   }
 
-  .beach {
-    height: 360vh;
+  .district {
+    --run: 260;
   }
 
   .caption,
-  .spots {
+  .spot,
+  .spot-name,
+  .hut {
     transition: none;
   }
 
+  .boat,
   .map-ping,
   .spot-ring::before,
   .spot-ring::after,

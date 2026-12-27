@@ -1,0 +1,338 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Chevrons } from "@/components/Chevrons";
+import { placeAt, report } from "@/lib/journey";
+import { travelTo } from "@/lib/scroller";
+import type { Scene } from "@/lib/shader";
+
+export type Spot = {
+  name: string;
+  /** Position in the picture, in percent */
+  x: number;
+  y: number;
+  /** How far down the section this spot is centred on tall screens */
+  beat: number;
+  text: string;
+};
+
+type Props = {
+  id: string;
+  title: string;
+  intro: string;
+  /** Index in the journey's STOPS */
+  stop: number;
+  spots: Spot[];
+  /** [progress, crop] pairs: how tall screens pan across the picture */
+  pan: [number, number][];
+  /** Vertical crop on very wide screens */
+  fy?: number;
+  started: boolean;
+  /** Fades in over the previous district, which stays put behind it */
+  blend?: boolean;
+  /** Leaves a screen of scroll for the next district to fade in */
+  tail?: boolean;
+  /** Under reduced motion: draw the scene as a still picture, or leave the backdrop alone */
+  drawStill?: boolean;
+  createScene: (canvas: HTMLCanvasElement) => Promise<Scene | null>;
+  /** Behind the live scene, sized to the picture */
+  backdrop?: ReactNode;
+  /** In front of the live scene, sized to the picture */
+  props?: ReactNode;
+};
+
+const RATIO = 85 / 48;
+
+function panAt(pan: [number, number][], p: number, stepped: boolean) {
+  const i = Math.max(1, pan.findIndex(([at]) => at >= p));
+  const [[a, from], [b, to]] = [pan[i - 1], pan[i]];
+  const t = (p - a) / (b - a);
+  return from + (to - from) * (stepped ? Math.round(t) : t * t * (3 - 2 * t));
+}
+
+export function District({
+  id,
+  title,
+  intro,
+  stop,
+  spots,
+  pan,
+  fy = 0.6,
+  started,
+  blend = false,
+  tail = false,
+  drawStill = false,
+  createScene,
+  backdrop,
+  props,
+}: Props) {
+  const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const backLayer = useRef<HTMLDivElement>(null);
+  const spotLayer = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const caption = useRef<HTMLHeadingElement>(null);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const range = useRef({ start: Infinity, end: Infinity });
+
+  const [open, setOpen] = useState<number | null>(null);
+  const [found, setFound] = useState<number[]>([]);
+
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    const mm = gsap.matchMedia(section.current!);
+
+    mm.add({ reduce: "(prefers-reduced-motion: reduce)", full: "(prefers-reduced-motion: no-preference)" }, (ctx) => {
+      const reduce = Boolean(ctx.conditions?.reduce);
+      const el = stage.current!;
+      const cv = canvas.current!;
+      const look = { x: 0, y: 0 };
+      let scene: Scene | null = null;
+      let p = 0;
+      let on = false;
+      let [w, h] = [el.clientWidth, el.clientHeight];
+
+      const place = () => {
+        const fx = panAt(pan, p, reduce);
+        const width = Math.max(w, h * RATIO);
+        for (const box of [backLayer.current!, spotLayer.current!]) {
+          box.style.width = `${width}px`;
+          box.style.transform = `translate(${(w - width) * fx}px, ${(h - width / RATIO) * fy}px)`;
+        }
+        return fx;
+      };
+
+      const draw = (time: number) => {
+        if (!scene) return;
+        scene.draw(time, {
+          fx: place(),
+          fy,
+          lookX: look.x + (reduce ? 0 : Math.sin(time * 0.3) * 0.25),
+          lookY: look.y,
+          night: placeAt(stop + p).night,
+          push: p,
+          wake: reduce ? 1 : Math.min(1, p / 0.06),
+        });
+        cv.style.visibility = "visible";
+      };
+
+      const top = () => section.current!.getBoundingClientRect().top + window.scrollY;
+      const begin = () => top() + (blend ? el.offsetHeight : 0);
+      const finish = () => top() + section.current!.offsetHeight - el.offsetHeight * (tail ? 2 : 1);
+
+      const update = (self: ScrollTrigger) => {
+        p = self.progress;
+        range.current = { start: self.start, end: self.end };
+        const y = self.scroll();
+        const from = self.start - (blend ? el.offsetHeight : 0);
+        on = started && y >= from - 1;
+        // Without a blend it stays hidden until it sits exactly over what came before.
+        const shown = !on ? 0 : blend ? gsap.utils.clamp(0, 1, (y - from) / (el.offsetHeight * 0.85)) : 1;
+        el.style.opacity = String(shown);
+        el.dataset.on = String(on && shown > 0.5);
+        el.dataset.live = String(on && p > 0.13);
+        if (on) report(stop + Math.min(p, 0.999));
+        if (p < 0.1 || y > self.end + el.offsetHeight * 0.4) setOpen(null);
+        place();
+        if (reduce && on) draw(8);
+      };
+
+      const wide = reduce ? 118 : 140;
+      const narrow = reduce ? 118 : 60;
+      const tl = gsap.timeline({
+        defaults: { ease: "none", snap: { "--w": 4 } },
+        scrollTrigger: {
+          trigger: section.current,
+          start: begin,
+          end: finish,
+          scrub: true,
+          onUpdate: update,
+          onRefresh: update,
+        },
+      });
+      tl.fromTo(".line", { opacity: 0 }, { opacity: 1, duration: 0.04 }, 0.005)
+        .fromTo(".stretch", { "--w": narrow }, { "--w": wide, duration: 0.07 }, 0.005)
+        .to(".stretch", { "--w": narrow, duration: 0.05 }, 0.17)
+        .to(".line", { opacity: 0, duration: 0.03 }, 0.19)
+        .set({}, {}, 1);
+
+      // The clock and the fade also run outside the section's own progress.
+      if (blend) {
+        ScrollTrigger.create({
+          trigger: section.current,
+          start: top,
+          end: begin,
+          onUpdate: () => update(tl.scrollTrigger!),
+        });
+      }
+
+      const observer = new ResizeObserver(() => {
+        [w, h] = [el.clientWidth, el.clientHeight];
+        place();
+        if (reduce && on) draw(8);
+      });
+      observer.observe(el);
+      if (!started || (reduce && !drawStill)) return () => observer.disconnect();
+
+      // If the graphics chip drops out, fall back to the backdrop.
+      const lost = () => {
+        scene = null;
+        cv.style.visibility = "hidden";
+      };
+      cv.addEventListener("webglcontextlost", lost);
+
+      const aim = { x: 0, y: 0 };
+      const onMove = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return;
+        aim.x = (e.clientX / w) * 2 - 1;
+        aim.y = (e.clientY / h) * 2 - 1;
+      };
+      if (!reduce) window.addEventListener("pointermove", onMove, { passive: true });
+
+      let asked = false;
+      let gone = false;
+      const tick = (time: number) => {
+        const y = window.scrollY;
+        const { start, end } = range.current;
+        // Built shortly before it is needed, and only drawn while it can be seen.
+        if (!asked && y > start - h * 3) {
+          asked = true;
+          createScene(cv)
+            .then((made) => {
+              if (gone) return;
+              scene = made;
+              if (reduce && on) draw(8);
+            })
+            .catch(() => {});
+        }
+        if (reduce || !on || (tail && y > end + h)) return;
+        look.x += (aim.x - look.x) * 0.05;
+        look.y += (aim.y - look.y) * 0.05;
+        draw(time);
+      };
+      gsap.ticker.add(tick);
+
+      return () => {
+        gone = true;
+        observer.disconnect();
+        gsap.ticker.remove(tick);
+        window.removeEventListener("pointermove", onMove);
+        cv.removeEventListener("webglcontextlost", lost);
+      };
+    });
+
+    return () => mm.revert();
+  }, [started, stop, pan, fy, blend, tail, drawStill, createScene]);
+
+  /** Brings a spot into view. Only needed where the picture is wider than the screen. */
+  const reveal = (i: number, always = false) => {
+    if (!always && spotLayer.current!.offsetWidth - stage.current!.clientWidth < 40) return;
+    const { start, end } = range.current;
+    travelTo(start + (end - start) * spots[i].beat, 1.2);
+  };
+
+  const show = (i: number) => {
+    setOpen(i);
+    setFound((f) => (f.includes(i) ? f : [...f, i]));
+    reveal(i);
+  };
+
+  useEffect(() => {
+    if (open !== null) caption.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  const close = () => {
+    const from = open;
+    setOpen(null);
+    if (from !== null) buttons.current[from]?.focus({ preventScroll: true });
+  };
+
+  const next = spots.findIndex((_, i) => !found.includes(i));
+
+  return (
+    <section
+      ref={section}
+      id={id}
+      className="district"
+      data-blend={blend}
+      data-tail={tail}
+      aria-labelledby={`${id}-title`}
+      tabIndex={-1}
+      inert={!started}
+      onKeyDown={(e) => e.key === "Escape" && open !== null && close()}
+    >
+      <div ref={stage} className="stage" data-on="false" data-live="false">
+        <div ref={backLayer} className="picture">
+          {backdrop}
+        </div>
+        <canvas ref={canvas} className="plate living" aria-hidden="true" />
+        <div className="shade" aria-hidden="true" />
+        <div className="grain" aria-hidden="true" />
+
+        <div className="frame">
+          <div className="line">
+            <h2 className="stretch" id={`${id}-title`}>
+              {title}
+            </h2>
+            <p className="sub">{intro}</p>
+          </div>
+        </div>
+
+        <div ref={spotLayer} className="picture spots">
+          {props}
+          {spots.map((spot, i) => (
+            <button
+              key={spot.name}
+              ref={(el) => {
+                buttons.current[i] = el;
+              }}
+              className="spot"
+              type="button"
+              style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+              data-found={found.includes(i)}
+              aria-expanded={open === i}
+              onClick={() => (open === i ? close() : show(i))}
+              onFocus={(e) => {
+                // Tabbing here from anywhere brings the spot on screen.
+                const hidden = stage.current!.dataset.live !== "true" || window.scrollY > range.current.end + 1;
+                if (e.currentTarget.matches(":focus-visible")) reveal(i, hidden);
+              }}
+            >
+              <span className="spot-ring" aria-hidden="true" />
+              <span className="spot-name">{spot.name}</span>
+              {found.includes(i) && <span className="unseen">, found</span>}
+            </button>
+          ))}
+        </div>
+
+        <div className="caption" data-open={open !== null} role="region" aria-label="What you found" inert={open === null}>
+          {open !== null && (
+            <>
+              <div>
+                <h3 ref={caption} tabIndex={-1}>
+                  {spots[open].name}
+                </h3>
+                <p>{spots[open].text}</p>
+              </div>
+              <div className="caption-actions">
+                {next >= 0 ? (
+                  <button className="neon" type="button" onClick={() => show(next)}>
+                    <span>{spots[next].name}</span>
+                    <Chevrons />
+                  </button>
+                ) : (
+                  <p className="all-found">All three found</p>
+                )}
+                <button className="tube-link" type="button" onClick={close}>
+                  Close
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

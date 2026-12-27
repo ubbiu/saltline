@@ -215,7 +215,7 @@ export function Opening({ started, onStart }: { started: boolean; onStart: () =>
     // Wait for the hold to lift before moving.
     requestAnimationFrame(() => {
       // A little way in, where the title has arrived.
-      travelTo(target.offsetTop + (target.offsetHeight - window.innerHeight) * 0.09, 0);
+      travelTo(target.offsetTop + window.innerHeight * 0.34, 0);
       target.focus({ preventScroll: true });
     });
   };

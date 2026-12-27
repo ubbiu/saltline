@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Beachfront } from "@/components/Beachfront";
 import { Hud } from "@/components/Hud";
 import { Opening } from "@/components/Opening";
+import { Swamp } from "@/components/Swamp";
 
 export function Experience() {
   const [started, setStarted] = useState(false);
@@ -18,6 +19,7 @@ export function Experience() {
       <main>
         <Opening started={started} onStart={start} />
         <Beachfront started={started} />
+        <Swamp started={started} />
       </main>
       <Hud />
     </>
