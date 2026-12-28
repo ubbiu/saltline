@@ -33,11 +33,9 @@ jobs:
           # The full-size source photographs and video are not used by the page.
           rm -rf out/media
           touch out/.nojekyll
-          cp -r .git out/.git
-          cd out
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan gh-pages
-          git add -A
-          git commit -qm "Site built from ${GITHUB_SHA::7}"
+          git --work-tree=out add -A
+          git --work-tree=out commit -qm "Site built from ${GITHUB_SHA::7}"
           git push --force origin gh-pages
