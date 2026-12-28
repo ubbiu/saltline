@@ -15,7 +15,12 @@ export const readyMap = () => void load().catch(() => {});
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const has3D = () => Boolean(document.createElement("canvas").getContext("webgl2"));
+const has3D = () => {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  // Phones allow only a handful at once, so hand this one straight back.
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return Boolean(gl);
+};
 
 type Phase = "closed" | "open" | "leaving" | "travelling" | "arriving";
 

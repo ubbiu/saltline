@@ -5,16 +5,15 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Chevrons } from "@/components/Chevrons";
-import { FRAME_COUNT, FRAME_RATIO, FrameStore, loadOrder } from "@/lib/frames";
+import { createFlight, type Flight } from "@/lib/flight-scene";
 import { report } from "@/lib/journey";
 import { landings, scroller, travelTo } from "@/lib/scroller";
 import { still } from "@/lib/stills";
 import { TIPS } from "@/lib/tips";
 import { titleOver, titleReady } from "@/lib/warm";
 
-/** Frames needed before start unlocks: every 16th one, plus the last. */
-const FIRST_PASS = Math.ceil(FRAME_COUNT / 16) + 1;
-const REDUCED_FRAME = 50;
+/** Where in the flight the one still picture is taken, for reduced motion */
+const STILL_AT = 0.27;
 const REDUCE = "(prefers-reduced-motion: reduce)";
 
 /** Fades a full-screen layer, and drops it from painting altogether once it can't be seen. */
@@ -24,7 +23,24 @@ function show(el: HTMLElement, opacity: number, covered = false) {
 }
 
 const clamp01 = gsap.utils.clamp(0, 1);
-const lerp = gsap.utils.interpolate;
+
+/** Fetches a photograph, reporting how much of it is in, and decodes it off the main thread. */
+async function photo(src: string, signal: AbortSignal, onPart?: (part: number) => void) {
+  const res = await fetch(src, { signal });
+  if (!res.ok || !res.body) throw new Error(String(res.status));
+  const size = Number(res.headers.get("content-length"));
+  const reader = res.body.getReader();
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    if (size) onPart?.(Math.min(1, got / size));
+  }
+  return createImageBitmap(new Blob(parts, { type: "image/webp" }));
+}
 
 const coastStill = still("coast");
 const stripStill = still("strip");
@@ -88,65 +104,67 @@ export function Opening({ started, onStart }: { started: boolean; onStart: () =>
 
     mm.add({ reduce: REDUCE, full: "(prefers-reduced-motion: no-preference)" }, (ctx) => {
       const reduce = Boolean(ctx.conditions?.reduce);
-      const store = new FrameStore(() => render());
       const cv = canvas.current!;
-      const g = cv.getContext("2d", { alpha: false })!;
+      const loading = new AbortController();
+      const look = { x: 0, y: 0 };
+      const aim = { x: 0, y: 0 };
+      let flight: Flight | null = null;
       let p = 0;
-      let drawn = -1;
 
-      const render = (force = false) => {
-        // The first and last stretches rest on the full-resolution stills.
-        const flight = clamp01((p - 0.05) / 0.85);
-        const wanted = reduce ? REDUCED_FRAME : Math.round(flight * (FRAME_COUNT - 1));
-        store.focus(wanted);
-        const frame = store.nearest(wanted);
-        if (frame && (force || frame.index !== drawn)) {
-          // The crop follows the frame, not the scroll, so a frame looks the same in both directions.
-          // It starts and ends on the crops the two stills use in the CSS.
-          const along = frame.index / (FRAME_COUNT - 1);
-          const fx = lerp(0.79, 0.8, along);
-          const fy = lerp(0.25, 0.6, along);
-          const scale = Math.max(cv.width / FRAME_RATIO, cv.height);
-          const w = scale * FRAME_RATIO;
-          g.imageSmoothingQuality = "high";
-          g.drawImage(frame.image, (cv.width - w) * fx, (cv.height - scale) * fy, w, scale);
-          drawn = frame.index;
-        }
-
+      const render = () => {
         const flying = reduce ? Number(p >= 0.33) : clamp01((p - 0.015) / 0.035);
         const landed = reduce ? Number(p >= 0.66) : clamp01((p - 0.9) / 0.05);
-        const canFly = frame ? flying : 0;
+        const canFly = flight ? flying : 0;
         // Reduced motion fades in CSS, so layers underneath have to stay painted.
         show(coast.current!, 1, !reduce && canFly === 1);
         show(cv, canFly, !reduce && landed === 1);
         show(strip.current!, landed);
         show(skyline.current!, 1 - canFly);
       };
+      // The first and last stretches rest on the plain photographs.
+      const draw = (time: number) => flight?.draw(time, reduce ? STILL_AT : clamp01((p - 0.05) / 0.85), look);
 
-      const resize = () => {
-        cv.width = cv.clientWidth;
-        cv.height = cv.clientHeight;
-        render(true);
-      };
-      const observer = new ResizeObserver(resize);
-      observer.observe(cv);
-
-      // Phones and data-saver visitors get every second frame.
-      const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
-      const light = saveData || window.matchMedia("(max-width: 767px), (max-height: 480px)").matches;
-      const order = reduce ? [REDUCED_FRAME] : loadOrder(FRAME_COUNT, light ? 2 : 1);
-      const needed = Math.min(order.length, FIRST_PASS);
-
-      store.load(order, (done) => {
-        if (done <= needed) setProgress(done / needed);
-        if (done === needed) setReady(true);
+      const lost = () => {
+        flight = null;
         render();
-      });
+      };
+      cv.addEventListener("webglcontextlost", lost);
+      const observer = new ResizeObserver(() => reduce && draw(8));
+      observer.observe(cv);
+      const onMove = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return;
+        aim.x = (e.clientX / innerWidth) * 2 - 1;
+        aim.y = (e.clientY / innerHeight) * 2 - 1;
+      };
+      if (!reduce) window.addEventListener("pointermove", onMove, { passive: true });
+
+      // The full-size photographs even on phones: the camera goes right up to them.
+      const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+      const width = saveData ? 1600 : 2560;
+      const load = async () => {
+        const first = await photo(`/stills/coast-${width}.webp`, loading.signal, (part) => setProgress(part * 0.9));
+        const made = await createFlight(cv, first);
+        if (loading.signal.aborted) return;
+        flight = made;
+        draw(8);
+        render();
+        setProgress(1);
+        setReady(true);
+        if (made && !reduce) await made.land(await photo(`/stills/strip-${width}.webp`, loading.signal));
+      };
+      // Without it the two photographs still cross-fade.
+      load().catch(() => loading.signal.aborted || setReady(true));
       // A slow connection should never trap anyone on the title screen.
       const giveUp = window.setTimeout(() => setReady(true), 8000);
 
       let smooth: Lenis | null = null;
-      const tick = (t: number) => smooth?.raf(t * 1000);
+      const tick = (t: number) => {
+        smooth?.raf(t * 1000);
+        if (scroller.covered || p < 0.01 || p > 0.955) return;
+        look.x += (aim.x - look.x) * 0.05;
+        look.y += (aim.y - look.y) * 0.05;
+        draw(t);
+      };
       if (!reduce) {
         smooth = new Lenis({ lerp: 0.11 });
         scroller.lenis = smooth;
@@ -201,7 +219,9 @@ export function Opening({ started, onStart }: { started: boolean; onStart: () =>
       tl.set({}, {}, 1);
 
       return () => {
-        store.cancel();
+        loading.abort();
+        cv.removeEventListener("webglcontextlost", lost);
+        window.removeEventListener("pointermove", onMove);
         observer.disconnect();
         window.clearTimeout(giveUp);
         gsap.ticker.remove(tick);
@@ -256,7 +276,7 @@ export function Opening({ started, onStart }: { started: boolean; onStart: () =>
           <img
             ref={strip}
             className="plate strip"
-            // Requested once the first frames are in, so it never delays the start button.
+            // Requested once the flight is ready, so it never delays the start button.
             src={ready ? stripStill.src : undefined}
             srcSet={ready ? stripStill.srcSet : undefined}
             sizes={stripStill.sizes}

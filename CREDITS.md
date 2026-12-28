@@ -6,8 +6,9 @@
 |---|---|---|
 | `public/media/coast.png` | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
 | `public/media/strip.png` | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
-| `public/media/intro.mp4` | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
-| `public/flight/*`, `public/stills/*` | Made from the three files above by `npm run media` | Same as the source files |
+| `public/media/intro.mp4` (no longer shown on the site) | Supplied by the project owner | Owner to confirm the terms of the tool that made it |
+| `public/stills/*` | Made from the two photographs above by `npm run media` | Same as the source files |
+| The opening flight | A 3D camera move through the two photographs, coded for this project | Same as the photographs |
 | `app/icon.svg`, the minimap, the lifeguard hut, the Swamp, Bridge and Downtown scenes (their clouds come from coast.png), the Garage showroom and the Sunrise causeway around the cars, the 3D city map and the button art | Drawn in code for this project | Original work |
 
 ## Fonts
@@ -24,7 +25,6 @@
 | Next.js, React, Lenis, Three.js, React Three Fiber | MIT |
 | GSAP and ScrollTrigger | [GSAP standard "no charge" licence](https://gsap.com/standard-license) |
 | sharp (build tool) | Apache 2.0 |
-| ffmpeg-static (build tool, not shipped with the site) | GPL 3.0 or later |
 
 ## 3D models and music
 
