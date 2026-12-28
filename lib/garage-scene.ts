@@ -1,3 +1,4 @@
+import { BASE } from "./base";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -242,7 +243,7 @@ export function loadCars() {
 }
 
 async function unpack(): Promise<Models> {
-  const file = await fetch("/cars/cars.bin").then((r) => {
+  const file = await fetch(`${BASE}/cars/cars.bin`).then((r) => {
     if (!r.ok) throw new Error("cars.bin");
     return r.arrayBuffer();
   });

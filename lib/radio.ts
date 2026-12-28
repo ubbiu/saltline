@@ -1,3 +1,4 @@
+import { BASE } from "./base";
 import { follow } from "@/lib/journey";
 import manifest from "@/lib/radio-manifest.json";
 
@@ -91,7 +92,7 @@ function reception() {
 function tape(station: number) {
   let wanted = tapes.get(station);
   if (!wanted) {
-    wanted = fetch(`/radio/${STATIONS[station].id}.mp3`)
+    wanted = fetch(`${BASE}/radio/${STATIONS[station].id}.mp3`)
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r.arrayBuffer();

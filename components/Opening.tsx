@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE } from "@/lib/base";
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -142,7 +143,7 @@ export function Opening({ started, onStart }: { started: boolean; onStart: () =>
       const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
       const width = saveData ? 1600 : 2560;
       const load = async () => {
-        const first = await photo(`/stills/coast-${width}.webp`, loading.signal, (part) => setProgress(part * 0.9));
+        const first = await photo(`${BASE}/stills/coast-${width}.webp`, loading.signal, (part) => setProgress(part * 0.9));
         const made = await createFlight(cv, first);
         if (loading.signal.aborted) return;
         flight = made;
@@ -150,7 +151,7 @@ export function Opening({ started, onStart }: { started: boolean; onStart: () =>
         render();
         setProgress(1);
         setReady(true);
-        if (made && !reduce) await made.land(await photo(`/stills/strip-${width}.webp`, loading.signal));
+        if (made && !reduce) await made.land(await photo(`${BASE}/stills/strip-${width}.webp`, loading.signal));
       };
       // Without it the two photographs still cross-fade.
       load().catch(() => loading.signal.aborted || setReady(true));

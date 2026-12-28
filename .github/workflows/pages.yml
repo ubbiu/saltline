@@ -1,0 +1,43 @@
+# Builds the site on every push to main and puts the result on the gh-pages
+# branch, which GitHub Pages serves.
+name: Publish site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx next build
+        env:
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+          NEXT_TELEMETRY_DISABLED: 1
+      - name: Put the built site on gh-pages
+        run: |
+          # The full-size source photographs and video are not used by the page.
+          rm -rf out/media
+          touch out/.nojekyll
+          cp -r .git out/.git
+          cd out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan gh-pages
+          git add -A
+          git commit -qm "Site built from ${GITHUB_SHA::7}"
+          git push --force origin gh-pages
